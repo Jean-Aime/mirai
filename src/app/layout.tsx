@@ -1,0 +1,23 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Almasi Residence — Elevated living in Kimihurura, Kigali",
+    template: "%s · Almasi Residence",
+  },
+  description:
+    "28 one, two and three-bedroom residences and penthouses in Kimihurura, Kigali. From $105,000 with a 30/30/30/10 payment plan.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A1622",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="min-h-screen bg-[#0A1622] text-[#E8EEF5] antialiased">{children}</body>
+    </html>
+  );
+}

@@ -1,0 +1,236 @@
+// Almasi Residence — single source of truth for the public site, 3D page and admin CMS.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  SALES_MANAGER
+  CONTENT_EDITOR
+  VIEWER
+}
+
+enum UnitStatus {
+  AVAILABLE
+  RESERVED
+  BOOKED
+  SOLD
+  UNAVAILABLE
+}
+
+enum UnitType {
+  ONE_BR
+  TWO_BR
+  PENTHOUSE
+}
+
+enum EnquiryIntent {
+  VIEWING
+  DETAILS
+  RESERVATION
+  BUYER_REP
+}
+
+enum CrmStatus {
+  NEW
+  CONTACTED
+  VIEWING_SCHEDULED
+  RESERVATION_DISCUSSED
+  CLOSED
+}
+
+enum PoiCategory {
+  LEISURE
+  EMBASSY
+  SHOPPING
+  SCHOOL
+  BUSINESS
+  AIRPORT
+}
+
+enum GalleryCategory {
+  EXTERIOR
+  INTERIORS
+  AMENITIES
+  RENDERS
+  LIFESTYLE
+  ARCHITECTURE
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String
+  role           Role     @default(VIEWER)
+  passwordHash   String
+  isActive       Boolean  @default(true)
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assignedEnquiries Enquiry[]  @relation("AssignedEnquiries")
+  auditLogs         AuditLog[]
+}
+
+model Residence {
+  id                   String     @id
+  type                 UnitType
+  bedrooms             Int
+  bathrooms            Int
+  areaSqm              Int
+  floor                Int
+  floorLabel           String
+  columnSlot           String
+  aspect               String
+  viewLabel            String
+  status               UnitStatus @default(AVAILABLE)
+  priceUsd             Int?
+  meshNodeName         String
+  thumbnailUrl         String?
+  floorPlanUrl         String?
+  internalNotes        String?
+  reservationExpiresAt DateTime?
+  linkedEnquiryId      String?
+  sortOrder            Int        @default(0)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  enquiries Enquiry[] @relation("UnitEnquiries")
+}
+
+model Enquiry {
+  id                 String        @id @default(cuid())
+  intent             EnquiryIntent
+  crmStatus          CrmStatus     @default(NEW)
+  preferredDate      String?
+  timeOfDay          String?
+  fullName           String
+  email              String
+  phone              String
+  reachBy            String?
+  notes              String?
+  internalNotes      Json?
+  unitId             String?
+  unit               Residence?    @relation("UnitEnquiries", fields: [unitId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  assignedToId       String?
+  assignedTo         User?         @relation("AssignedEnquiries", fields: [assignedToId], references: [id], onDelete: SetNull)
+  sourcePath         String
+  viewingConfirmedAt DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([crmStatus])
+  @@index([createdAt])
+}
+
+model GalleryItem {
+  id          String          @id @default(cuid())
+  title       String
+  category    GalleryCategory
+  imageUrl    String
+  avifUrl     String?
+  width       Int
+  height      Int
+  blurDataUrl String?
+  sortOrder   Int             @default(0)
+  isPublished Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model TourSlide {
+  id         String   @id @default(cuid())
+  orderIndex Int
+  eyebrow    String
+  title      String
+  subtitle   String
+  imageUrl   String
+  updatedAt  DateTime @updatedAt
+}
+
+model Poi {
+  id             String      @id @default(cuid())
+  name           String
+  category       PoiCategory
+  lat            Float
+  lng            Float
+  distanceMeters Int         @default(0)
+  driveMinutes   Int
+  sortOrder      Int         @default(0)
+  updatedAt      DateTime    @updatedAt
+}
+
+model PaymentMilestone {
+  id         String   @id @default(cuid())
+  orderIndex Int
+  percentage Int
+  title      String
+  subtitle   String
+  updatedAt  DateTime @updatedAt
+}
+
+model FaqItem {
+  id          String   @id @default(cuid())
+  orderIndex  Int
+  question    String
+  answer      String
+  isPublished Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model AmenityItem {
+  id        String   @id @default(cuid())
+  slotKey   String   @unique
+  title     String
+  subtitle  String
+  imageUrl  String
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                String   @id @default("default")
+  address           String
+  phone             String
+  email             String
+  whatsapp          String
+  facebookUrl       String
+  instagramUrl      String
+  mapsUrl           String
+  siteLat           Float
+  siteLng           Float
+  handoverLabel     String
+  developerName     String
+  contractorName    String
+  filmUrl           String
+  default3DLighting String   @default("day")
+  hotspots          Json
+  buyingSteps       Json
+  reservingCopy     String
+  buyingAbroadCopy  String
+  privacyMd         String
+  termsMd           String
+  updatedAt         DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole  Role
+  entityType String
+  entityId   String
+  action     String
+  beforeJson Json?
+  afterJson  Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}

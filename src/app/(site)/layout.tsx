@@ -1,0 +1,44 @@
+import { getSettings } from "@/lib/data";
+import { SiteHeader } from "@/components/public/SiteHeader";
+import { SiteFooter } from "@/components/public/SiteFooter";
+
+export const dynamic = "force-dynamic";
+
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSettings();
+
+  if (!settings) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <div className="card max-w-lg p-8 text-center">
+          <div className="display text-2xl tracking-[0.24em] text-[#C9A45C]">ALMASI</div>
+          <h1 className="display mt-4 text-2xl text-white">Site not initialised yet</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#8CA3BA]">
+            Start the database with <code className="font-mono text-[#9FD0F2]">npm run db:pg:start</code>{" "}
+            and seed it with <code className="font-mono text-[#9FD0F2]">npm run setup</code>. Then
+            reload this page.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <div className="flex-1">{children}</div>
+      <SiteFooter
+        settings={{
+          address: settings.address,
+          phone: settings.phone,
+          email: settings.email,
+          whatsapp: settings.whatsapp,
+          facebookUrl: settings.facebookUrl,
+          instagramUrl: settings.instagramUrl,
+          developerName: settings.developerName,
+          contractorName: settings.contractorName,
+        }}
+      />
+    </div>
+  );
+}
