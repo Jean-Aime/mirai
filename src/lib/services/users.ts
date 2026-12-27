@@ -18,7 +18,7 @@ const SAFE_USER_SELECT = {
 } as const;
 
 function generatePassword(): string {
-  return `Almasi-${crypto.randomBytes(4).toString("hex")}`;
+  return `MIRAI-${crypto.randomBytes(4).toString("hex")}`;
 }
 
 /** Invite a team member (SUPER_ADMIN only). Returns the temporary password once. */

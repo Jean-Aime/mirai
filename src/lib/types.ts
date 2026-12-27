@@ -130,8 +130,8 @@ export const CACHE_TAGS = {
 } as const;
 
 export const SITE = {
-  brand: "ALMASI",
-  name: "Almasi Residence",
+  brand: "MIRAI",
+  name: "MIRAI Golf View APARTMENT",
   tagline: "Elevated living in Kimihurura, Kigali",
   adminBadge: "ADMIN",
 } as const;

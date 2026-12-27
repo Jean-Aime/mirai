@@ -19,10 +19,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A1622]/88 backdrop-blur-md">
       <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5">
-        <Link href="/" className="flex shrink-0 flex-col leading-none" aria-label="Almasi Residence home">
-          <span className="display text-[20px] tracking-[0.3em] text-[#C9A45C]">ALMASI</span>
-          <span className="mt-1 text-[9px] uppercase tracking-[0.3em] text-[#8CA3BA]">
-            Residence · Kigali
+        <Link href="/" className="flex shrink-0 flex-col leading-none" aria-label="MIRAI Golf View Apartment home">
+          <span className="display text-[20px] tracking-[0.3em] text-[#C9A45C]">MIRAI</span>
+          <span className="mt-1 text-[9px] uppercase tracking-[0.18em] text-[#8CA3BA]">
+            Golf View Apartment · Kigali
           </span>
         </Link>
 

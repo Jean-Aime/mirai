@@ -11,7 +11,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <div className="card max-w-lg p-8 text-center">
-          <div className="display text-2xl tracking-[0.24em] text-[#C9A45C]">ALMASI</div>
+          <div className="display text-2xl tracking-[0.24em] text-[#C9A45C]">MIRAI</div>
+          <div className="mt-1 text-[9px] uppercase tracking-[0.2em] text-[#8CA3BA]">
+            Golf View Apartment · Kigali
+          </div>
           <h1 className="display mt-4 text-2xl text-white">Site not initialised yet</h1>
           <p className="mt-2 text-sm leading-relaxed text-[#8CA3BA]">
             Start the database with <code className="font-mono text-[#9FD0F2]">npm run db:pg:start</code>{" "}

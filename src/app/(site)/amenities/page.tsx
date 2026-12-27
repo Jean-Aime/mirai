@@ -25,7 +25,7 @@ export default async function AmenitiesPage() {
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B9C8D8]">
             From the infinity pool and sun deck to the fitness studio and staffed arrival lounge,
-            every shared space at Almasi is designed to make life lighter.
+            every shared space at MIRAI Golf View Apartment is designed to make life lighter.
           </p>
         </div>
       </section>

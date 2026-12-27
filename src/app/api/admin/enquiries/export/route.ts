@@ -87,7 +87,7 @@ export async function GET(req: Request) {
     }
 
     const csv = toCsv(csvRows);
-    const filename = `almasi-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = `mirai-golf-view-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
     return new NextResponse(csv, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

@@ -33,7 +33,7 @@ export default async function BuyingPage() {
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <div className="eyebrow">Buying at Almasi</div>
+          <div className="eyebrow">Buying at MIRAI Golf View Apartment</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             A clear path from enquiry to keys.
           </h1>

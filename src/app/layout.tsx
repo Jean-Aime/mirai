@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Almasi Residence — Elevated living in Kimihurura, Kigali",
-    template: "%s · Almasi Residence",
+    default: "MIRAI Golf View APARTMENT — Elevated living in Kimihurura, Kigali",
+    template: "%s · MIRAI Golf View APARTMENT",
   },
   description:
     "28 one, two and three-bedroom residences and penthouses in Kimihurura, Kigali. From $105,000 with a 30/30/30/10 payment plan.",

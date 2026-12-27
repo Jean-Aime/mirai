@@ -113,7 +113,7 @@ export default async function ThreeDDesignPage() {
         <div className="mb-7">
           <div className="eyebrow">Interactive 3D tour</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
-            Explore Almasi in three dimensions
+            Explore MIRAI Golf View Apartment in three dimensions
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
             The scene is built from the live inventory in the database. Every residence mesh is
@@ -156,7 +156,7 @@ export default async function ThreeDDesignPage() {
               ) : (
                 <iframe
                   src={embed}
-                  title="Almasi Residence film"
+                  title="MIRAI Golf View Apartment film"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   className="aspect-video w-full"
@@ -166,7 +166,7 @@ export default async function ThreeDDesignPage() {
           ) : (
             <div className="relative mt-7 overflow-hidden rounded-3xl border border-white/10">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/seed/facade.webp" alt="Almasi Residence facade" className="h-[340px] w-full object-cover sm:h-[440px]" />
+              <img src="/images/seed/facade.webp" alt="MIRAI Golf View Apartment facade" className="h-[340px] w-full object-cover sm:h-[440px]" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#071019] via-[#071019]/50 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
                 <div className="text-sm font-medium text-white">The film is being finished.</div>

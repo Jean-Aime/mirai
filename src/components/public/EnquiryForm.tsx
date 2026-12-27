@@ -114,7 +114,7 @@ export function EnquiryForm({
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <a
             href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(
-              `Hello Almasi Residence, I am ${fullName.trim()}. I just sent an enquiry on your website.`
+              `Hello MIRAI Golf View Apartment, I am ${fullName.trim()}. I just sent an enquiry on your website.`
             )}`}
             target="_blank"
             rel="noopener noreferrer"

@@ -19,9 +19,9 @@ export function SiteFooter({ settings }: { settings: FooterSettings }) {
       <div className="mx-auto max-w-6xl px-5 py-14">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <div className="display text-[20px] tracking-[0.3em] text-[#C9A45C]">ALMASI</div>
-            <div className="mt-1.5 text-[9px] uppercase tracking-[0.3em] text-[#8CA3BA]">
-              Residence · Kigali
+            <div className="display text-[20px] tracking-[0.3em] text-[#C9A45C]">MIRAI</div>
+            <div className="mt-1.5 text-[9px] uppercase tracking-[0.18em] text-[#8CA3BA]">
+              Golf View Apartment · Kigali
             </div>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#9FB3C8]">
               Twenty-eight one, two and three-bedroom residences and penthouses in the heart of
@@ -103,7 +103,7 @@ export function SiteFooter({ settings }: { settings: FooterSettings }) {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] text-[#5C7288] sm:flex-row sm:items-center sm:justify-between">
           <div>
-            © {year} Almasi Residence. Developed by {settings.developerName}. Built by{" "}
+            © {year} MIRAI Golf View APARTMENT. Developed by {settings.developerName}. Built by{" "}
             {settings.contractorName}.
           </div>
           <div>All prices in USD. Images and renders are illustrative.</div>

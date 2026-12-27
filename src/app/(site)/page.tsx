@@ -81,7 +81,7 @@ export default async function HomePage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={heroImage}
-          alt="Almasi Residence at dusk"
+          alt="MIRAI Golf View Apartment at dusk"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1622] via-[#0A1622]/55 to-[#0A1622]/20" />
@@ -142,7 +142,7 @@ export default async function HomePage() {
           </div>
           <div className="space-y-4 text-base leading-relaxed text-[#B9C8D8]">
             <p>
-              Almasi Residence sits on KG 2 Avenue in Kimihurura — minutes from the Kigali Convention
+              MIRAI Golf View Apartment sits on KG 2 Avenue in Kimihurura — minutes from the Kigali Convention
               Centre, embassies, schools and the city&apos;s best cafés. The building is designed around
               light, privacy and views over the hills of Kigali.
             </p>
@@ -227,7 +227,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="eyebrow">Life at Almasi</div>
+            <div className="eyebrow">Life at MIRAI</div>
             <h2 className="display mt-3 text-4xl text-white sm:text-5xl">Amenities made for every day</h2>
           </div>
           <Link href="/amenities" className="btn btn-ghost btn-sm">
@@ -374,7 +374,7 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-4xl px-5 py-24 text-center sm:py-32">
           <div className="eyebrow">Your address in Kigali</div>
           <h2 className="display mt-4 text-4xl leading-tight text-white sm:text-6xl">
-            Reserve your residence at Almasi.
+            Reserve your residence at MIRAI Golf View Apartment.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#C9D6E4]">
             Tell us what you are looking for. A sales advisor replies within one working day, and we

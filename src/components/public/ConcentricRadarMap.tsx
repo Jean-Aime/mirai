@@ -11,7 +11,7 @@ export const POI_COLORS: Record<PoiCategory, string> = {
 };
 
 /**
- * Concentric radar map of Kimihurura POIs around the Almasi site. Pin numbers
+ * Concentric radar map of Kimihurura POIs around the MIRAI site. Pin numbers
  * match the POI list rendered next to the map. Distances come from the stored
  * Haversine values, so list and map always agree.
  */
@@ -49,7 +49,7 @@ export function ConcentricRadarMap({
   return (
     <div>
       <div className="card overflow-hidden p-3 sm:p-5">
-        <svg viewBox={`0 0 ${W} ${W}`} className="h-auto w-full" role="img" aria-label="Map of points of interest around Almasi Residence">
+        <svg viewBox={`0 0 ${W} ${W}`} className="h-auto w-full" role="img" aria-label="Map of points of interest around MIRAI Golf View Apartment">
           <defs>
             <radialGradient id="radar-bg" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#13273B" />
@@ -96,12 +96,12 @@ export function ConcentricRadarMap({
 
           {/* Site marker */}
           <g transform={`translate(${C}, ${C})`}>
-            <title>Almasi Residence — 36 KG 2 Ave, Kigali</title>
+            <title>MIRAI Golf View Apartment — 36 KG 2 Ave, Kigali</title>
             <circle r="15" fill="rgba(201,164,92,0.16)" />
             <circle r="8" fill="#C9A45C" stroke="#0A1622" strokeWidth="2" />
             <circle r="2.6" fill="#0A1622" />
             <text y="27" textAnchor="middle" fontSize="8.5" fill="#E7D3A8" letterSpacing="1.2" fontWeight="600">
-              ALMASI
+              MIRAI
             </text>
           </g>
         </svg>

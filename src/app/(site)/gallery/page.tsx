@@ -28,7 +28,7 @@ export default async function GalleryPage() {
         <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <div className="eyebrow">Gallery</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
-            A closer look at Almasi.
+            A closer look at MIRAI Golf View Apartment.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B9C8D8]">
             Architecture, interiors, amenities and life at the residence. Images are illustrative and

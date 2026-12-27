@@ -53,7 +53,7 @@ export default async function LocationPage() {
           <div className="lg:sticky lg:top-24">
             <ConcentricRadarMap siteLat={settings.siteLat} siteLng={settings.siteLng} pois={ordered} />
             <p className="mt-3 text-[11px] leading-relaxed text-[#5C7288]">
-              Pin numbers match the list. Rings show distance from Almasi Residence on a square-root
+              Pin numbers match the list. Rings show distance from MIRAI Golf View Apartment on a square-root
               scale so nearby places stay readable.
             </p>
           </div>

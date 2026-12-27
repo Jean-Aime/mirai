@@ -1,4 +1,4 @@
-# Almasi Residence — public site + admin CMS
+# MIRAI Golf View APARTMENT — public site + admin CMS
 
 Next.js App Router (15) + PostgreSQL + Prisma 6 + Auth.js v5 (credentials, JWT cookie sessions) + React Three Fiber 9 (Three.js) for the 3D tour.
 
@@ -22,6 +22,20 @@ npm run dev
 Open http://localhost:3000 for the public site and http://localhost:3000/admin/login for the panel.
 
 If you already have a PostgreSQL server, set `DATABASE_URL` in `.env` and skip `db:pg:start`; run `npm run setup`.
+
+## Deploying a draft to Vercel
+
+The app can use Vercel's standard Next.js build. It needs a hosted PostgreSQL database; the embedded PostgreSQL runner and `.pgdata` directory are for local development only.
+
+1. Create a PostgreSQL database with a provider such as Neon, then import this GitHub repository into Vercel.
+2. Add these Vercel environment variables for the Preview deployment:
+   - `DATABASE_URL`: connection string for the hosted PostgreSQL database.
+   - `AUTH_SECRET`: a unique random secret. Generate one locally with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+   - `SEED_PASSWORD`: a unique strong password for the seeded team accounts. Do not use the development default.
+3. Before the first deployment, set `DATABASE_URL` and `SEED_PASSWORD` in a local shell to the hosted database and run `npm run setup` once. This creates the schema and seed content; do not run it against a database containing data you need to keep.
+4. Use Vercel's detected Next.js settings and the default build command, `npm run build`.
+
+For admin image uploads, configure the S3-compatible storage variables below with a persistent bucket (for example, Cloudflare R2). Vercel's function filesystem is not persistent, so the local `public/uploads` fallback is only suitable for development. To share rate limits across serverless instances, also configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
 ### Seeded accounts (invite-only, no self sign-up)
 

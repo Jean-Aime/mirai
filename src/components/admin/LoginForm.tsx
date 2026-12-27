@@ -46,7 +46,7 @@ export function LoginForm() {
   return (
     <div className="card w-full max-w-md p-8 shadow-2xl">
       <div className="mb-8 flex items-center gap-3">
-        <span className="display text-[22px] tracking-[0.26em] text-[#C9A45C]">ALMASI</span>
+        <span className="display text-[22px] tracking-[0.26em] text-[#C9A45C]">MIRAI</span>
         <span className="rounded border border-white/15 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.18em] text-[#8CA3BA]">
           ADMIN
         </span>
@@ -67,7 +67,7 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             className="input"
-            placeholder="you@almasiresidence.com"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={busy}

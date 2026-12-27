@@ -212,13 +212,13 @@ export function EnquiriesClient({
   }
 
   const waText = selected
-    ? `Hello ${selected.fullName}, this is ${actor.name} from Almasi Residence. Thank you for your enquiry${selected.unitId ? ` about unit ${selected.unitId}` : ""}. When would be a good time to talk?`
+    ? `Hello ${selected.fullName}, this is ${actor.name} from MIRAI Golf View Apartment. Thank you for your enquiry${selected.unitId ? ` about unit ${selected.unitId}` : ""}. When would be a good time to talk?`
     : "";
   const waHref = selected
     ? `https://wa.me/${digitsOnly(selected.phone)}?text=${encodeURIComponent(waText)}`
     : "#";
   const mailHref = selected
-    ? `mailto:${selected.email}?subject=${encodeURIComponent("Your Almasi Residence enquiry")}&body=${encodeURIComponent(waText)}`
+    ? `mailto:${selected.email}?subject=${encodeURIComponent("Your MIRAI Golf View Apartment enquiry")}&body=${encodeURIComponent(waText)}`
     : "#";
 
   const notes: CallNote[] = Array.isArray(selected?.internalNotes) ? selected!.internalNotes! : [];

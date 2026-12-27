@@ -45,7 +45,7 @@ async function prepareImage(name: string): Promise<SeedImage> {
 }
 
 async function main() {
-  console.log("Seeding Almasi Residence ...");
+  console.log("Seeding MIRAI Golf View APARTMENT ...");
 
   const imageNames = [
     "exterior",
@@ -142,7 +142,7 @@ A residence stays marked **Available** until the reservation agreement is signed
 
   const ABROAD_COPY = `### Buying from abroad
 
-You do not need to be in Kigali to reserve a residence at Almasi.
+You do not need to be in Kigali to reserve a residence at MIRAI Golf View Apartment.
 
 - **Live video walkthroughs** of the show apartment, the site and the view from your floor.
 - **Digital documents**: reservation agreements can be signed electronically or through a notarised power of attorney.
@@ -154,7 +154,7 @@ Ask your advisor for the buyer pack and a call slot that suits your time zone.`;
 
   const PRIVACY_MD = `# Privacy Policy
 
-Almasi Residence respects your privacy. This policy explains what we collect when you use this website or contact our sales team, and how we use it.
+MIRAI Golf View Apartment respects your privacy. This policy explains what we collect when you use this website or contact our sales team, and how we use it.
 
 ## Information we collect
 
@@ -167,7 +167,7 @@ We use your details only to respond to your enquiry, arrange viewings, prepare r
 
 ## Who can see your information
 
-Only the Almasi Residence sales team and authorised administrators can see enquiry records. Access is role-based and every admin change is logged.
+Only the MIRAI Golf View Apartment sales team and authorised administrators can see enquiry records. Access is role-based and every admin change is logged.
 
 ## How long we keep it
 
@@ -179,11 +179,11 @@ You can ask us to correct, export or delete your personal data at any time by wr
 
 ## Contact
 
-Almasi Residence, 36 KG 2 Ave, Kigali, Rwanda. Telephone: +250 790 600 100.`;
+MIRAI Golf View Apartment, 36 KG 2 Ave, Kigali, Rwanda. Telephone: +250 790 600 100.`;
 
   const TERMS_MD = `# Terms of Use
 
-By using this website you agree to these terms. This website is operated by Almasi Residence, 36 KG 2 Ave, Kigali, Rwanda.
+By using this website you agree to these terms. This website is operated by MIRAI Golf View Apartment, 36 KG 2 Ave, Kigali, Rwanda.
 
 ## Information on this website
 
@@ -504,7 +504,7 @@ Questions about these terms: sales@almasiresidence.com.`;
   // FAQs — 7 questions
   // -------------------------------------------------------------------------
   const faqs = [
-    { id: "faq-1", question: "Who can buy a residence at Almasi?", answer: "Almasi Residence is open to Rwandan citizens, diaspora buyers and international buyers. Our sales team guides you through the ownership and payment process from first enquiry to handover." },
+    { id: "faq-1", question: "Who can buy a residence at MIRAI Golf View Apartment?", answer: "MIRAI Golf View Apartment is open to Rwandan citizens, diaspora buyers and international buyers. Our sales team guides you through the ownership and payment process from first enquiry to handover." },
     { id: "faq-2", question: "What is the payment plan?", answer: "The plan is 30% on reservation, 30% when the structure is complete, 30% at finishing and 10% at handover. Each milestone is confirmed in writing before payment is due." },
     { id: "faq-3", question: "When will the residences be handed over?", answer: "Handover is planned for Q3 2028. Your sales advisor will confirm the exact handover window for your unit in the reservation agreement." },
     { id: "faq-4", question: "Can I buy from abroad?", answer: "Yes. Enquiries, viewings and paperwork can be completed remotely. We arrange live video walkthroughs, accept notarised powers of attorney and work with international bank transfers in USD." },
