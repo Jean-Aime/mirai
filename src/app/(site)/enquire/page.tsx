@@ -23,7 +23,7 @@ export default async function EnquirePage({
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Enquire</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             Let&apos;s find your residence.
@@ -46,7 +46,7 @@ export default async function EnquirePage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
           <aside className="card p-6 sm:p-7">
             <div className="eyebrow">Sales team</div>

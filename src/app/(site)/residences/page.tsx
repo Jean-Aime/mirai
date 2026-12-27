@@ -28,7 +28,7 @@ export default async function ResidencesPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">The residences</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             28 residences. One address.
@@ -58,93 +58,96 @@ export default async function ResidencesPage() {
         </div>
       </section>
 
-      {/* Matrix */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="mb-7">
-          <div className="eyebrow">Building elevation</div>
-          <h2 className="display mt-3 text-3xl text-white sm:text-4xl">The building at a glance</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
-            Each cell is a residence. Colours match the live 3D view. Tap a residence to enquire about
-            it.
-          </p>
-        </div>
-        <div className="card p-4 sm:p-8">
-          <PublicMatrix units={units} />
-        </div>
-      </section>
-
-      {/* Available cards */}
+      {/* Residences and building availability */}
       <section className="border-t border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
             <div>
-              <div className="eyebrow">Available now</div>
-              <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
-                {available.length} residences ready to reserve
-              </h2>
-            </div>
-            <Link href="/enquire" className="btn btn-gold btn-sm">
-              Ask for a private viewing
-            </Link>
-          </div>
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="eyebrow">Available now</div>
+                  <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
+                    {available.length} residences ready to reserve
+                  </h2>
+                </div>
+                <Link href="/enquire" className="btn btn-gold btn-sm">
+                  Ask for a private viewing
+                </Link>
+              </div>
 
-          {available.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/12 px-6 py-14 text-center text-sm text-[#8CA3BA]">
-              All residences are currently reserved or sold. Contact the sales team to join the waiting
-              list for releases.
-            </div>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {available.map((unit) => (
-                <article key={unit.id} className="card group overflow-hidden">
-                  <div className="relative h-48 overflow-hidden bg-[#0A1622]">
-                    {unit.thumbnailUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={unit.thumbnailUrl}
-                        alt={`Residence ${unit.id}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
-                      />
-                    ) : null}
-                    <span className="absolute left-4 top-4 rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
-                      Unit {unit.id}
-                    </span>
-                    <span className="absolute right-4 top-4">
-                      <StatusBadge status={unit.status} />
-                    </span>
-                  </div>
-                  <div className="p-5">
-                    <h3 className="display text-2xl text-white">{UNIT_TYPE_LABELS[unit.type]}</h3>
-                    <div className="mt-1 text-xs text-[#8CA3BA]">
-                      {unit.bedrooms} bed · {unit.bathrooms} bath · {unit.areaSqm} m² · {unit.floorLabel}
-                    </div>
-                    <p className="mt-2 text-sm text-[#B9C8D8]">
-                      {unit.viewLabel} · {unit.aspect}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <div>
-                        <div className="display text-2xl text-[#E7D3A8]">{formatUsd(unit.priceUsd)}</div>
-                        <div className="text-[11px] text-[#5C7288]">{unit.meshNodeName}</div>
+              {available.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-white/12 px-6 py-14 text-center text-sm text-[#8CA3BA]">
+                  All residences are currently reserved or sold. Contact the sales team to join the waiting
+                  list for releases.
+                </div>
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {available.map((unit) => (
+                    <article key={unit.id} className="card group overflow-hidden">
+                      <div className="relative h-48 overflow-hidden bg-[#0A1622]">
+                        {unit.thumbnailUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={unit.thumbnailUrl}
+                            alt={`Residence ${unit.id}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
+                          />
+                        ) : null}
+                        <span className="absolute left-4 top-4 rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                          Unit {unit.id}
+                        </span>
+                        <span className="absolute right-4 top-4">
+                          <StatusBadge status={unit.status} />
+                        </span>
                       </div>
-                      <Link
-                        href={`/enquire?unit=${encodeURIComponent(unit.id)}`}
-                        className="btn btn-gold btn-sm"
-                      >
-                        Enquire
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                      <div className="p-5">
+                        <h3 className="display text-2xl text-white">{UNIT_TYPE_LABELS[unit.type]}</h3>
+                        <div className="mt-1 text-xs text-[#8CA3BA]">
+                          {unit.bedrooms} bed · {unit.bathrooms} bath · {unit.areaSqm} m² · {unit.floorLabel}
+                        </div>
+                        <p className="mt-2 text-sm text-[#B9C8D8]">
+                          {unit.viewLabel} · {unit.aspect}
+                        </p>
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                          <div>
+                            <div className="display text-2xl text-[#E7D3A8]">{formatUsd(unit.priceUsd)}</div>
+                            <div className="text-[11px] text-[#5C7288]">{unit.meshNodeName}</div>
+                          </div>
+                          <Link
+                            href={`/enquire?unit=${encodeURIComponent(unit.id)}`}
+                            className="btn btn-gold btn-sm"
+                          >
+                            Enquire
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
 
-          <p className="mt-8 text-xs leading-relaxed text-[#8CA3BA]">
-            Reserved, booked, sold and unavailable residences are shown in the matrix above. Typical
-            starting prices: 1-bedroom from {formatUsdCompact(105000)}, 2-bedroom from{" "}
-            {formatUsdCompact(185000)}.
-          </p>
+              <p className="mt-8 text-xs leading-relaxed text-[#8CA3BA]">
+                Reserved, booked, sold and unavailable residences are shown in the matrix alongside this list.
+                Typical starting prices: 1-bedroom from {formatUsdCompact(105000)}, 2-bedroom from{" "}
+                {formatUsdCompact(185000)}.
+              </p>
+            </div>
+
+            <aside className="lg:sticky lg:top-24">
+              <div className="mb-7">
+                <div className="eyebrow">Building elevation</div>
+                <h2 className="display mt-3 text-3xl text-white sm:text-4xl">The building at a glance</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
+                  Each cell is a residence. Colours match the live 3D view. Tap a residence to enquire about
+                  it.
+                </p>
+              </div>
+              <div className="card p-4 sm:p-6">
+                <PublicMatrix units={units} />
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
     </main>

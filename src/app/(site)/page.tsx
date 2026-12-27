@@ -3,7 +3,6 @@ import {
   getAmenities,
   getMilestones,
   getPois,
-  getPublishedGallery,
   getResidences,
   getSettings,
   getTourSlides,
@@ -13,6 +12,7 @@ import { formatUsd, formatUsdCompact } from "@/lib/format";
 import { formatDistance } from "@/lib/geo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { AmenityBento } from "@/components/public/AmenityBento";
+import { PublicMatrix } from "@/components/public/PublicMatrix";
 import { UNIT_TYPE_LABELS, UNIT_TYPE_SHORT, type UnitType } from "@/lib/types";
 import { isFrontendOnly } from "@/lib/demo-mode";
 
@@ -30,20 +30,16 @@ function Stat({ value, label, hint }: { value: string; label: string; hint?: str
 
 export default async function HomePage() {
   const frontendOnly = isFrontendOnly();
-  const [settingsRaw, units, amenities, milestones, pois, slides, gallery] = await Promise.all([
+  const [settingsRaw, units, amenities, milestones, pois, slides] = await Promise.all([
     getSettings(),
     getResidences(),
     getAmenities(),
     getMilestones(),
     getPois(),
     getTourSlides(),
-    getPublishedGallery(),
   ]);
   const settings = settingsRaw!;
   const kpis = computeKpis(units, []);
-
-  const heroImage =
-    gallery.find((g) => g.category === "EXTERIOR")?.imageUrl ?? "/images/seed/exterior.webp";
 
   const available = units.filter((u) => u.status === "AVAILABLE");
   const prices = available.map((u) => u.priceUsd).filter((p): p is number => p !== null);
@@ -82,7 +78,7 @@ export default async function HomePage() {
       <section className="relative flex min-h-[90vh] items-end overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={heroImage}
+          src="/hero-section.jpeg"
           alt="MIRAI Golf View Apartment at dusk"
           className="absolute inset-0 h-full w-full object-cover"
         />
@@ -134,7 +130,7 @@ export default async function HomePage() {
       </section>
 
       {/* Intro */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+      <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
             <div className="eyebrow">The address</div>
@@ -164,9 +160,72 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Building */}
+      <section id="building" className="border-y border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">The building</div>
+              <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
+                Explore the residences floor by floor.
+              </h2>
+            </div>
+            <Link href="/3d-design#tour-3d" className="btn btn-ghost btn-sm">
+              Explore the 3D tour →
+            </Link>
+          </div>
+          <div className="card p-4 sm:p-8">
+            <PublicMatrix units={units} />
+          </div>
+        </div>
+      </section>
+
+      {/* Penthouse tour teaser */}
+      {tourPreview.length > 0 && (
+        <section className="border-y border-white/[0.07] bg-[#0B1928]">
+          <div className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
+            <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="eyebrow">Penthouse level</div>
+                <h2 className="display mt-3 text-4xl text-white sm:text-5xl">
+                  Walk through the residence
+                </h2>
+              </div>
+              <Link href="/3d-design" className="btn btn-ghost btn-sm">
+                3D view, film &amp; tour →
+              </Link>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {tourPreview.map((slide) => (
+                <Link
+                  key={slide.id}
+                  href="/3d-design"
+                  className="group relative block h-72 overflow-hidden rounded-2xl border border-white/10"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={slide.imageUrl}
+                    alt={slide.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#071019] via-transparent to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9A45C]">
+                      {String(slide.orderIndex).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+                    </div>
+                    <div className="display mt-1 text-2xl text-white">{slide.title}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Available residences */}
       <section className="border-y border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
           <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="eyebrow">Move-in ready to reserve</div>
@@ -226,7 +285,7 @@ export default async function HomePage() {
       </section>
 
       {/* Amenities */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+      <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="eyebrow">Life at MIRAI</div>
@@ -239,50 +298,8 @@ export default async function HomePage() {
         <AmenityBento amenities={amenities} />
       </section>
 
-      {/* Payment plan teaser */}
-      <section className="border-y border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="eyebrow">Simple and transparent</div>
-              <h2 className="display mt-3 text-4xl text-white sm:text-5xl">
-                A payment plan you can plan around
-              </h2>
-              <p className="mt-2 text-sm text-[#8CA3BA]">
-                Planned handover: {settings.handoverLabel}
-              </p>
-            </div>
-            <Link href="/buying" className="btn btn-ghost btn-sm">
-              How buying works →
-            </Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {milestones.map((m) => (
-              <div key={m.id} className="card p-5">
-                <div className="display text-5xl text-[#E7D3A8]">{m.percentage}%</div>
-                <div className="mt-3 text-sm font-semibold text-white">{m.title}</div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#8CA3BA]">{m.subtitle}</p>
-              </div>
-            ))}
-          </div>
-          {firstMilestone && (
-            <p className="mt-5 text-sm text-[#9FB3C8]">
-              Example: a 1-bedroom from {formatUsd(oneBrPrice)} reserves with{" "}
-              <span className="font-semibold text-white">
-                {formatUsd(Math.round((oneBrPrice * firstMilestone.percentage) / 100))}
-              </span>
-              . A 2-bedroom from {formatUsd(twoBrPrice)} reserves with{" "}
-              <span className="font-semibold text-white">
-                {formatUsd(Math.round((twoBrPrice * firstMilestone.percentage) / 100))}
-              </span>
-              .
-            </p>
-          )}
-        </div>
-      </section>
-
       {/* Location teaser */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+      <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <div>
             <div className="eyebrow">Location</div>
@@ -323,57 +340,56 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Penthouse tour teaser */}
-      {tourPreview.length > 0 && (
-        <section className="border-y border-white/[0.07] bg-[#0B1928]">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-            <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="eyebrow">Penthouse level</div>
-                <h2 className="display mt-3 text-4xl text-white sm:text-5xl">
-                  Walk through the residence
-                </h2>
-              </div>
-              <Link href="/3d-design" className="btn btn-ghost btn-sm">
-                3D view, film &amp; tour →
-              </Link>
+      {/* Payment plan teaser */}
+      <section className="border-y border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
+          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="eyebrow">Simple and transparent</div>
+              <h2 className="display mt-3 text-4xl text-white sm:text-5xl">
+                A payment plan you can plan around
+              </h2>
+              <p className="mt-2 text-sm text-[#8CA3BA]">
+                Planned handover: {settings.handoverLabel}
+              </p>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {tourPreview.map((slide) => (
-                <Link
-                  key={slide.id}
-                  href="/3d-design"
-                  className="group relative block h-72 overflow-hidden rounded-2xl border border-white/10"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={slide.imageUrl}
-                    alt={slide.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#071019] via-transparent to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-5">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9A45C]">
-                      {String(slide.orderIndex).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
-                    </div>
-                    <div className="display mt-1 text-2xl text-white">{slide.title}</div>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <Link href="/buying" className="btn btn-ghost btn-sm">
+              How buying works →
+            </Link>
           </div>
-        </section>
-      )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {milestones.map((m) => (
+              <div key={m.id} className="card p-5">
+                <div className="display text-5xl text-[#E7D3A8]">{m.percentage}%</div>
+                <div className="mt-3 text-sm font-semibold text-white">{m.title}</div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#8CA3BA]">{m.subtitle}</p>
+              </div>
+            ))}
+          </div>
+          {firstMilestone && (
+            <p className="mt-5 text-sm text-[#9FB3C8]">
+              Example: a 1-bedroom from {formatUsd(oneBrPrice)} reserves with{" "}
+              <span className="font-semibold text-white">
+                {formatUsd(Math.round((oneBrPrice * firstMilestone.percentage) / 100))}
+              </span>
+              . A 2-bedroom from {formatUsd(twoBrPrice)} reserves with{" "}
+              <span className="font-semibold text-white">
+                {formatUsd(Math.round((twoBrPrice * firstMilestone.percentage) / 100))}
+              </span>
+              .
+            </p>
+          )}
+        </div>
+      </section>
 
       {/* CTA band */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/seed/terrace.webp" alt="" className="h-full w-full object-cover" />
+          <img src="/images/mirai-living.webp" alt="" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-[#071019]/78" />
         </div>
-        <div className="relative mx-auto max-w-4xl px-5 py-24 text-center sm:py-32">
+        <div className="relative mx-auto max-w-4xl px-5 py-12 text-center sm:py-20">
           <div className="eyebrow">Your address in Kigali</div>
           <h2 className="display mt-4 text-4xl leading-tight text-white sm:text-6xl">
             Reserve your residence at MIRAI Golf View Apartment.

@@ -13,6 +13,16 @@ import {
   DEMO_TOUR_SLIDES,
 } from "./demo-data";
 
+const PUBLIC_IMAGES = {
+  exterior: "/hero-section.jpeg",
+  fitnessStudio: "/images/mirai-gym.webp",
+  penthouseLiving: "/images/mirai-living.webp",
+} as const;
+
+function isLegacySeedImage(url: string | null | undefined) {
+  return Boolean(url?.startsWith("/images/seed/") && !url.startsWith("/images/seed/mirai-"));
+}
+
 // Cached public data getters. Every admin mutation revalidates the matching
 // tag (see src/lib/cache.ts), so the public site and 3D page pick up changes
 // on the next request.
@@ -34,7 +44,12 @@ const getCachedResidences = unstable_cache(
 );
 
 export async function getResidences() {
-  return isFrontendOnly() ? DEMO_RESIDENCES : getCachedResidences();
+  const residences = isFrontendOnly() ? DEMO_RESIDENCES : await getCachedResidences();
+  return residences.map((residence) =>
+    isLegacySeedImage(residence.thumbnailUrl)
+      ? { ...residence, thumbnailUrl: PUBLIC_IMAGES.penthouseLiving }
+      : residence
+  );
 }
 
 const getCachedPublishedGallery = unstable_cache(
@@ -48,7 +63,42 @@ const getCachedPublishedGallery = unstable_cache(
 );
 
 export async function getPublishedGallery() {
-  return isFrontendOnly() ? DEMO_GALLERY : getCachedPublishedGallery();
+  const gallery = isFrontendOnly() ? DEMO_GALLERY : await getCachedPublishedGallery();
+  const legacySeedItems = gallery.some(
+    (item) => item.id.startsWith("seed-") && isLegacySeedImage(item.imageUrl)
+  );
+  if (!legacySeedItems) return gallery;
+
+  const replacements = [
+    {
+      id: "seed-exterior",
+      title: "MIRAI Golf View Residence",
+      category: "EXTERIOR" as const,
+      imageUrl: PUBLIC_IMAGES.exterior,
+      sortOrder: 0,
+    },
+    {
+      id: "seed-gym",
+      title: "Fitness Studio",
+      category: "LIFESTYLE" as const,
+      imageUrl: PUBLIC_IMAGES.fitnessStudio,
+      sortOrder: 1,
+    },
+    {
+      id: "seed-living",
+      title: "Penthouse Living Room",
+      category: "INTERIORS" as const,
+      imageUrl: PUBLIC_IMAGES.penthouseLiving,
+      sortOrder: 2,
+    },
+  ];
+  const featured = replacements.flatMap((replacement) => {
+    const item = gallery.find((candidate) => candidate.id === replacement.id);
+    return item ? [{ ...item, ...replacement }] : [];
+  });
+  return [...gallery.filter((item) => !item.id.startsWith("seed-")), ...featured].sort(
+    (a, b) => a.sortOrder - b.sortOrder
+  );
 }
 
 const getCachedTourSlides = unstable_cache(
@@ -58,7 +108,45 @@ const getCachedTourSlides = unstable_cache(
 );
 
 export async function getTourSlides() {
-  return isFrontendOnly() ? DEMO_TOUR_SLIDES : getCachedTourSlides();
+  const slides = isFrontendOnly() ? DEMO_TOUR_SLIDES : await getCachedTourSlides();
+  const firstSlide = slides.find((slide) => slide.id === "tour-1");
+  if (!firstSlide || !isLegacySeedImage(firstSlide.imageUrl)) {
+    return slides.filter((slide) => !slide.id.startsWith("tour-") || !isLegacySeedImage(slide.imageUrl));
+  }
+
+  const replacements = [
+    {
+      id: "tour-1",
+      orderIndex: 1,
+      eyebrow: "MIRAI GOLF VIEW RESIDENCE",
+      title: "The Residence",
+      subtitle: "A contemporary residence set among Kigali's green hills.",
+      imageUrl: PUBLIC_IMAGES.exterior,
+    },
+    {
+      id: "tour-2",
+      orderIndex: 2,
+      eyebrow: "FITNESS & WELLNESS",
+      title: "Fitness Studio",
+      subtitle: "A light-filled gym with warm timber finishes and garden views.",
+      imageUrl: PUBLIC_IMAGES.fitnessStudio,
+    },
+    {
+      id: "tour-3",
+      orderIndex: 3,
+      eyebrow: "PENTHOUSE INTERIORS",
+      title: "Penthouse Living Room",
+      subtitle: "A warm, open living space framed by panoramic Kigali views.",
+      imageUrl: PUBLIC_IMAGES.penthouseLiving,
+    },
+  ];
+  const featured = replacements.flatMap((replacement) => {
+    const slide = slides.find((candidate) => candidate.id === replacement.id);
+    return slide ? [{ ...slide, ...replacement }] : [];
+  });
+  return [...slides.filter((slide) => !slide.id.startsWith("tour-")), ...featured].sort(
+    (a, b) => a.orderIndex - b.orderIndex
+  );
 }
 
 const getCachedPois = unstable_cache(
@@ -99,5 +187,42 @@ const getCachedAmenities = unstable_cache(
 );
 
 export async function getAmenities() {
-  return isFrontendOnly() ? DEMO_AMENITIES : getCachedAmenities();
+  const amenities = isFrontendOnly() ? DEMO_AMENITIES : await getCachedAmenities();
+  const legacyHero = amenities.find((amenity) => amenity.slotKey === "hero");
+  if (!legacyHero || !isLegacySeedImage(legacyHero.imageUrl)) {
+    return amenities.filter((amenity) => !isLegacySeedImage(amenity.imageUrl));
+  }
+
+  const replacements = [
+    {
+      sourceSlot: "slot1",
+      slotKey: "hero",
+      title: "Fitness Studio",
+      subtitle: "A light-filled gym with warm timber finishes and garden views.",
+      imageUrl: PUBLIC_IMAGES.fitnessStudio,
+    },
+    {
+      sourceSlot: "slot3",
+      slotKey: "slot1",
+      title: "Penthouse Living Room",
+      subtitle: "A warm, open living space framed by panoramic Kigali views.",
+      imageUrl: PUBLIC_IMAGES.penthouseLiving,
+    },
+    {
+      sourceSlot: "slot4",
+      slotKey: "slot2",
+      title: "MIRAI Golf View Residence",
+      subtitle: "The residence and its landscaped Kigali setting.",
+      imageUrl: PUBLIC_IMAGES.exterior,
+    },
+  ];
+  const featured = replacements.flatMap((replacement) => {
+    const amenity = amenities.find((candidate) => candidate.slotKey === replacement.sourceSlot);
+    return amenity
+      ? [{ ...amenity, ...replacement }]
+      : [];
+  });
+  return [...amenities.filter((amenity) => !isLegacySeedImage(amenity.imageUrl)), ...featured].sort(
+    (a, b) => a.slotKey.localeCompare(b.slotKey)
+  );
 }

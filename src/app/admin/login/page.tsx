@@ -15,7 +15,7 @@ export default function AdminLoginPage() {
       {/* Backdrop */}
       <div className="absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/seed/exterior.webp" alt="" className="h-full w-full object-cover opacity-30" />
+        <img src="/hero-section.jpeg" alt="" className="h-full w-full object-cover opacity-30" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0A1622]/80 via-[#0A1622]/92 to-[#071019]" />
         <div className="absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[#C9A45C]/10 blur-[120px]" />
       </div>

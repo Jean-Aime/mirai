@@ -31,8 +31,7 @@ interface SeedImage {
   blur: string;
 }
 
-async function prepareImage(name: string): Promise<SeedImage> {
-  const source = path.join(SEED_DIR, `${name}.jpg`);
+async function prepareImage(name: string, source: string): Promise<SeedImage> {
   const target = path.join(SEED_DIR, `${name}.webp`);
   const info = await sharp(source).resize({ width: 1600 }).webp({ quality: 82 }).toFile(target);
   const blur = await sharp(source).resize({ width: 16 }).webp({ quality: 30 }).toBuffer();
@@ -47,22 +46,30 @@ async function prepareImage(name: string): Promise<SeedImage> {
 async function main() {
   console.log("Seeding MIRAI Golf View APARTMENT ...");
 
-  const imageNames = [
-    "exterior",
-    "facade",
-    "living",
-    "kitchen",
-    "bedroom",
-    "terrace",
-    "lobby",
-    "gym",
-    "pool",
-  ];
-  const images: Record<string, SeedImage> = {};
-  for (const name of imageNames) {
-    images[name] = await prepareImage(name);
-  }
-  console.log("  ✓ optimised 9 seed images");
+  const publicDir = path.join(process.cwd(), "public");
+  const exterior = await prepareImage(
+    "mirai-exterior",
+    path.join(publicDir, "hero-section.jpeg")
+  );
+  const fitnessStudio = await prepareImage(
+    "mirai-gym",
+    path.join(publicDir, "images", "mirai-gym.webp")
+  );
+  const penthouseLiving = await prepareImage(
+    "mirai-living",
+    path.join(publicDir, "images", "mirai-living.webp")
+  );
+  const images = {
+    exterior,
+    facade: exterior,
+    living: penthouseLiving,
+    kitchen: penthouseLiving,
+    bedroom: penthouseLiving,
+    terrace: penthouseLiving,
+    lobby: penthouseLiving,
+    gym: fitnessStudio,
+  };
+  console.log("  ✓ optimised MIRAI exterior and interior images");
 
   // -------------------------------------------------------------------------
   // Team accounts (invite-only; passwords hashed with bcrypt)
@@ -412,15 +419,9 @@ Questions about these terms: sales@almasiresidence.com.`;
   // Gallery — 9 curated items across all 6 categories
   // -------------------------------------------------------------------------
   const gallerySeed: { id: string; title: string; category: GalleryCategory; image: SeedImage; sortOrder: number }[] = [
-    { id: "seed-exterior", title: "The Residence at Dusk", category: "EXTERIOR", image: images.exterior, sortOrder: 0 },
-    { id: "seed-facade", title: "Travertine & Bronze Facade", category: "ARCHITECTURE", image: images.facade, sortOrder: 1 },
-    { id: "seed-lobby", title: "Arrival Lounge", category: "AMENITIES", image: images.lobby, sortOrder: 2 },
-    { id: "seed-living", title: "Living Above Kigali", category: "INTERIORS", image: images.living, sortOrder: 3 },
-    { id: "seed-kitchen", title: "The Chef's Kitchen", category: "INTERIORS", image: images.kitchen, sortOrder: 4 },
-    { id: "seed-bedroom", title: "Primary Suite in Morning Light", category: "INTERIORS", image: images.bedroom, sortOrder: 5 },
-    { id: "seed-terrace", title: "Penthouse Terrace at Golden Hour", category: "RENDERS", image: images.terrace, sortOrder: 6 },
-    { id: "seed-pool", title: "Garden Pool & Sun Deck", category: "AMENITIES", image: images.pool, sortOrder: 7 },
-    { id: "seed-gym", title: "Residents' Fitness Studio", category: "LIFESTYLE", image: images.gym, sortOrder: 8 },
+    { id: "seed-exterior", title: "MIRAI Golf View Residence", category: "EXTERIOR", image: images.exterior, sortOrder: 0 },
+    { id: "seed-gym", title: "Fitness Studio", category: "LIFESTYLE", image: images.gym, sortOrder: 1 },
+    { id: "seed-living", title: "Penthouse Living Room", category: "INTERIORS", image: images.living, sortOrder: 2 },
   ];
   for (const item of gallerySeed) {
     const data = {
@@ -442,12 +443,9 @@ Questions about these terms: sales@almasiresidence.com.`;
   // Penthouse visual tour — 6 frames
   // -------------------------------------------------------------------------
   const tourSeed = [
-    { id: "tour-1", orderIndex: 1, eyebrow: "PENTHOUSE LEVEL", title: "Arrival", subtitle: "A private lobby with concierge, travertine walls and warm brass light.", imageUrl: images.lobby.url },
-    { id: "tour-2", orderIndex: 2, eyebrow: "PENTHOUSE LEVEL", title: "The Living Room", subtitle: "Full-height glazing frames the hills of Kigali from sunrise to dusk.", imageUrl: images.living.url },
-    { id: "tour-3", orderIndex: 3, eyebrow: "PENTHOUSE LEVEL", title: "The Kitchen", subtitle: "Oak, stone and brass: a kitchen made for slow mornings and long dinners.", imageUrl: images.kitchen.url },
-    { id: "tour-4", orderIndex: 4, eyebrow: "PENTHOUSE LEVEL", title: "The Primary Suite", subtitle: "A calm retreat in linen, oak and morning light above the city.", imageUrl: images.bedroom.url },
-    { id: "tour-5", orderIndex: 5, eyebrow: "PENTHOUSE LEVEL", title: "The Terrace", subtitle: "An infinity pool and lounge terrace above Kimihurura.", imageUrl: images.terrace.url },
-    { id: "tour-6", orderIndex: 6, eyebrow: "PENTHOUSE LEVEL", title: "The Residence", subtitle: "Twenty-eight residences. One address in Kimihurura.", imageUrl: images.exterior.url },
+    { id: "tour-1", orderIndex: 1, eyebrow: "MIRAI GOLF VIEW RESIDENCE", title: "The Residence", subtitle: "A contemporary residence set among Kigali's green hills.", imageUrl: images.exterior.url },
+    { id: "tour-2", orderIndex: 2, eyebrow: "FITNESS & WELLNESS", title: "Fitness Studio", subtitle: "A light-filled gym with warm timber finishes and garden views.", imageUrl: images.gym.url },
+    { id: "tour-3", orderIndex: 3, eyebrow: "PENTHOUSE INTERIORS", title: "Penthouse Living Room", subtitle: "A warm, open living space framed by panoramic Kigali views.", imageUrl: images.living.url },
   ];
   for (const slide of tourSeed) {
     const { id, ...data } = slide;
@@ -523,11 +521,9 @@ Questions about these terms: sales@almasiresidence.com.`;
   // Amenities bento — hero tile + 4 right tiles
   // -------------------------------------------------------------------------
   const amenities = [
-    { slotKey: "hero", title: "Pool & Sun Deck", subtitle: "An infinity-edge pool wrapped in tropical gardens, with loungers for slow afternoons.", imageUrl: images.pool.url },
-    { slotKey: "slot1", title: "Fitness Studio", subtitle: "A light-filled gym with hillside views and space for yoga and strength training.", imageUrl: images.gym.url },
-    { slotKey: "slot2", title: "Concierge & Arrival Lounge", subtitle: "A staffed lobby, secure entry and package handling, every day of the week.", imageUrl: images.lobby.url },
-    { slotKey: "slot3", title: "Residents' Lounge", subtitle: "A quiet shared living room for reading, meetings and celebrations.", imageUrl: images.living.url },
-    { slotKey: "slot4", title: "Landscaped Gardens", subtitle: "Terraced tropical gardens and shaded paths through the whole site.", imageUrl: images.facade.url },
+    { slotKey: "hero", title: "Fitness Studio", subtitle: "A light-filled gym with warm timber finishes and garden views.", imageUrl: images.gym.url },
+    { slotKey: "slot1", title: "Penthouse Living Room", subtitle: "A warm, open living space framed by panoramic Kigali views.", imageUrl: images.living.url },
+    { slotKey: "slot2", title: "MIRAI Golf View Residence", subtitle: "The residence and its landscaped Kigali setting.", imageUrl: images.exterior.url },
   ];
   for (const a of amenities) {
     await prisma.amenityItem.upsert({

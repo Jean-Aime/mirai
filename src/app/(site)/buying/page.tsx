@@ -34,7 +34,7 @@ export default async function BuyingPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Buying at MIRAI Golf View Apartment</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             A clear path from enquiry to keys.
@@ -48,8 +48,78 @@ export default async function BuyingPage() {
         </div>
       </section>
 
+      {/* 5 steps */}
+      <section className="border-y border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+          <div className="eyebrow">From enquiry to keys</div>
+          <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Five steps</h2>
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-5">
+            {steps.map((step, index) => (
+              <div key={index} className="card p-5">
+                <div className="font-mono text-xs text-[#C9A45C]">
+                  {String(index + 1).padStart(2, "0")}
+                </div>
+                <h3 className="display mt-3 text-xl text-white">{step.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#8CA3BA]">{step.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Expandable blocks */}
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <details className="card group p-6 open:pb-6" open>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <span className="display text-2xl text-white">Reserving a residence</span>
+              <span className="text-lg text-[#C9A45C] transition-transform group-open:rotate-45">＋</span>
+            </summary>
+            <div
+              className="prose-almasi mt-4"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(settings.reservingCopy) }}
+            />
+          </details>
+          <details className="card group p-6 open:pb-6">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <span className="display text-2xl text-white">Buying from abroad</span>
+              <span className="text-lg text-[#C9A45C] transition-transform group-open:rotate-45">＋</span>
+            </summary>
+            <div
+              className="prose-almasi mt-4"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(settings.buyingAbroadCopy) }}
+            />
+          </details>
+        </div>
+      </section>
+
+      {(settings.developerName || settings.contractorName) && (
+        <section className="border-y border-white/[0.07] bg-[#0B1928]">
+          <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:py-12 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <div className="eyebrow">Building MIRAI</div>
+              <h2 className="display mt-3 text-3xl text-white sm:text-4xl">The developer</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {settings.developerName && (
+                <div className="card p-5">
+                  <div className="label">Developer</div>
+                  <div className="display mt-2 text-xl text-white">{settings.developerName}</div>
+                </div>
+              )}
+              {settings.contractorName && (
+                <div className="card p-5">
+                  <div className="label">Contractor</div>
+                  <div className="display mt-2 text-xl text-white">{settings.contractorName}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Payment plan */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <div className="mb-8">
           <div className="eyebrow">Payment plan</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">30 · 30 · 30 · 10</h2>
@@ -101,54 +171,9 @@ export default async function BuyingPage() {
         </div>
       </section>
 
-      {/* 5 steps */}
-      <section className="border-y border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <div className="eyebrow">From enquiry to keys</div>
-          <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Five steps</h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-5">
-            {steps.map((step, index) => (
-              <div key={index} className="card p-5">
-                <div className="font-mono text-xs text-[#C9A45C]">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
-                <h3 className="display mt-3 text-xl text-white">{step.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#8CA3BA]">{step.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Expandable blocks */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <details className="card group p-6 open:pb-6" open>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-              <span className="display text-2xl text-white">Reserving a residence</span>
-              <span className="text-lg text-[#C9A45C] transition-transform group-open:rotate-45">＋</span>
-            </summary>
-            <div
-              className="prose-almasi mt-4"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(settings.reservingCopy) }}
-            />
-          </details>
-          <details className="card group p-6 open:pb-6">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-              <span className="display text-2xl text-white">Buying from abroad</span>
-              <span className="text-lg text-[#C9A45C] transition-transform group-open:rotate-45">＋</span>
-            </summary>
-            <div
-              className="prose-almasi mt-4"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(settings.buyingAbroadCopy) }}
-            />
-          </details>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section className="border-t border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-4xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Questions</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Seven questions, answered</h2>
           <div className="mt-8 space-y-3">
@@ -169,7 +194,7 @@ export default async function BuyingPage() {
       </section>
 
       {/* Enquiry */}
-      <section className="relative mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <section className="relative mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <div className="mb-8 text-center">
           <div className="eyebrow">Talk to sales</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Ask us anything about buying</h2>

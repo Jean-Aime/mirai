@@ -25,7 +25,7 @@ export default async function GalleryPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Gallery</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             A closer look at MIRAI Golf View Apartment.
@@ -37,7 +37,15 @@ export default async function GalleryPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
+      <section className="border-b border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl px-5 py-5">
+          <Link href="/3d-design#film" className="btn btn-gold btn-sm">
+            Watch the film
+          </Link>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <GalleryGrid items={items} />
 
         <div className="card mt-14 flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">

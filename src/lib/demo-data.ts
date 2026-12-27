@@ -115,7 +115,7 @@ for (let floor = 1; floor <= 6; floor += 1) {
     viewLabel: "Kigali hills",
     status: "AVAILABLE",
     priceUsd: 105000 + (floor - 1) * 2500,
-    thumbnailUrl: "/images/seed/living.webp",
+    thumbnailUrl: "/images/mirai-living.webp",
   });
 }
 
@@ -140,7 +140,7 @@ for (let floor = 1; floor <= 6; floor += 1) {
     aspect: "North-West",
     viewLabel: "City skyline",
     ...bStatuses[floor - 1],
-    thumbnailUrl: "/images/seed/living.webp",
+    thumbnailUrl: "/images/mirai-living.webp",
   });
 }
 
@@ -158,7 +158,7 @@ for (let floor = 1; floor <= 7; floor += 1) {
     viewLabel: "Kigali hills & gardens",
     status: available ? "AVAILABLE" : "UNAVAILABLE",
     priceUsd: available ? 185000 + (floor - 1) * 3000 : null,
-    thumbnailUrl: "/images/seed/kitchen.webp",
+    thumbnailUrl: "/images/mirai-living.webp",
   });
 }
 
@@ -176,7 +176,7 @@ for (let floor = 1; floor <= 7; floor += 1) {
     viewLabel: "City & hills",
     status: booked ? "BOOKED" : "UNAVAILABLE",
     priceUsd: booked ? 192000 : null,
-    thumbnailUrl: "/images/seed/kitchen.webp",
+    thumbnailUrl: "/images/mirai-living.webp",
   });
 }
 
@@ -192,7 +192,7 @@ addResidence({
   viewLabel: "Panoramic city & hills",
   status: "BOOKED",
   priceUsd: 420000,
-  thumbnailUrl: "/images/seed/terrace.webp",
+  thumbnailUrl: "/images/mirai-living.webp",
 });
 addResidence({
   id: "PH B",
@@ -206,28 +206,22 @@ addResidence({
   viewLabel: "Panoramic city & hills",
   status: "SOLD",
   priceUsd: 450000,
-  thumbnailUrl: "/images/seed/terrace.webp",
+  thumbnailUrl: "/images/mirai-living.webp",
 });
 
 export const DEMO_RESIDENCES = residences;
 
 const galleryImages = [
-  { id: "seed-exterior", title: "The Residence at Dusk", category: "EXTERIOR", image: "exterior" },
-  { id: "seed-facade", title: "Travertine & Bronze Facade", category: "ARCHITECTURE", image: "facade" },
-  { id: "seed-lobby", title: "Arrival Lounge", category: "AMENITIES", image: "lobby" },
-  { id: "seed-living", title: "Living Above Kigali", category: "INTERIORS", image: "living" },
-  { id: "seed-kitchen", title: "The Chef's Kitchen", category: "INTERIORS", image: "kitchen" },
-  { id: "seed-bedroom", title: "Primary Suite in Morning Light", category: "INTERIORS", image: "bedroom" },
-  { id: "seed-terrace", title: "Penthouse Terrace at Golden Hour", category: "RENDERS", image: "terrace" },
-  { id: "seed-pool", title: "Garden Pool & Sun Deck", category: "AMENITIES", image: "pool" },
-  { id: "seed-gym", title: "Residents' Fitness Studio", category: "LIFESTYLE", image: "gym" },
+  { id: "seed-exterior", title: "MIRAI Golf View Residence", category: "EXTERIOR", image: "/hero-section.jpeg" },
+  { id: "seed-gym", title: "Fitness Studio", category: "LIFESTYLE", image: "/images/mirai-gym.webp" },
+  { id: "seed-living", title: "Penthouse Living Room", category: "INTERIORS", image: "/images/mirai-living.webp" },
 ] satisfies { id: string; title: string; category: GalleryItem["category"]; image: string }[];
 
 export const DEMO_GALLERY: GalleryItem[] = galleryImages.map((item, sortOrder) => ({
   id: item.id,
   title: item.title,
   category: item.category,
-  imageUrl: `/images/seed/${item.image}.webp`,
+  imageUrl: item.image,
   avifUrl: null,
   width: 1600,
   height: 1000,
@@ -239,21 +233,18 @@ export const DEMO_GALLERY: GalleryItem[] = galleryImages.map((item, sortOrder) =
 }));
 
 const tourSlides = [
-  { id: "tour-1", title: "Arrival", subtitle: "A private lobby with concierge, travertine walls and warm brass light.", image: "lobby" },
-  { id: "tour-2", title: "The Living Room", subtitle: "Full-height glazing frames the hills of Kigali from sunrise to dusk.", image: "living" },
-  { id: "tour-3", title: "The Kitchen", subtitle: "Oak, stone and brass: a kitchen made for slow mornings and long dinners.", image: "kitchen" },
-  { id: "tour-4", title: "The Primary Suite", subtitle: "A calm retreat in linen, oak and morning light above the city.", image: "bedroom" },
-  { id: "tour-5", title: "The Terrace", subtitle: "An infinity pool and lounge terrace above Kimihurura.", image: "terrace" },
-  { id: "tour-6", title: "The Residence", subtitle: "Twenty-eight residences. One address in Kimihurura.", image: "exterior" },
+  { id: "tour-1", eyebrow: "MIRAI GOLF VIEW RESIDENCE", title: "The Residence", subtitle: "A contemporary residence set among Kigali's green hills.", image: "/hero-section.jpeg" },
+  { id: "tour-2", eyebrow: "FITNESS & WELLNESS", title: "Fitness Studio", subtitle: "A light-filled gym with warm timber finishes and garden views.", image: "/images/mirai-gym.webp" },
+  { id: "tour-3", eyebrow: "PENTHOUSE INTERIORS", title: "Penthouse Living Room", subtitle: "A warm, open living space framed by panoramic Kigali views.", image: "/images/mirai-living.webp" },
 ];
 
 export const DEMO_TOUR_SLIDES: TourSlide[] = tourSlides.map((slide, index) => ({
   id: slide.id,
   orderIndex: index + 1,
-  eyebrow: "PENTHOUSE LEVEL",
+  eyebrow: slide.eyebrow,
   title: slide.title,
   subtitle: slide.subtitle,
-  imageUrl: `/images/seed/${slide.image}.webp`,
+  imageUrl: slide.image,
   updatedAt: UPDATED_AT,
 }));
 
@@ -336,11 +327,9 @@ export const DEMO_FAQS: FaqItem[] = faqSeed.map((faq, index) => ({
 }));
 
 const amenitySeed = [
-  { slotKey: "hero", title: "Pool & Sun Deck", subtitle: "An infinity-edge pool wrapped in tropical gardens, with loungers for slow afternoons.", image: "pool" },
-  { slotKey: "slot1", title: "Fitness Studio", subtitle: "A light-filled gym with hillside views and space for yoga and strength training.", image: "gym" },
-  { slotKey: "slot2", title: "Concierge & Arrival Lounge", subtitle: "A staffed lobby, secure entry and package handling, every day of the week.", image: "lobby" },
-  { slotKey: "slot3", title: "Residents' Lounge", subtitle: "A quiet shared living room for reading, meetings and celebrations.", image: "living" },
-  { slotKey: "slot4", title: "Landscaped Gardens", subtitle: "Terraced tropical gardens and shaded paths through the whole site.", image: "facade" },
+  { slotKey: "hero", title: "Fitness Studio", subtitle: "A light-filled gym with warm timber finishes and garden views.", image: "/images/mirai-gym.webp" },
+  { slotKey: "slot1", title: "Penthouse Living Room", subtitle: "A warm, open living space framed by panoramic Kigali views.", image: "/images/mirai-living.webp" },
+  { slotKey: "slot2", title: "MIRAI Golf View Residence", subtitle: "The residence and its landscaped Kigali setting.", image: "/hero-section.jpeg" },
 ];
 
 export const DEMO_AMENITIES: AmenityItem[] = amenitySeed.map((amenity) => ({
@@ -348,6 +337,6 @@ export const DEMO_AMENITIES: AmenityItem[] = amenitySeed.map((amenity) => ({
   slotKey: amenity.slotKey,
   title: amenity.title,
   subtitle: amenity.subtitle,
-  imageUrl: `/images/seed/${amenity.image}.webp`,
+  imageUrl: amenity.image,
   updatedAt: UPDATED_AT,
 }));

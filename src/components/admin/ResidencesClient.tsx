@@ -683,7 +683,7 @@ export function ResidencesClient({
                 <Field label="Thumbnail URL">
                   <input
                     className="input"
-                    placeholder="/images/seed/living.webp or https://…"
+                    placeholder="/images/mirai-living.webp or https://…"
                     value={form.thumbnailUrl}
                     onChange={(e) => set("thumbnailUrl", e.target.value)}
                     disabled={!canEdit}

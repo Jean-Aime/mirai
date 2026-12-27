@@ -80,7 +80,7 @@ export default async function ThreeDDesignPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">3D design &amp; visual tour</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             See the building come alive.
@@ -112,7 +112,7 @@ export default async function ThreeDDesignPage() {
       </section>
 
       {/* Interactive 3D tour (React Three Fiber) */}
-      <section id="tour-3d" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:py-20">
+      <section id="tour-3d" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-8 sm:py-12">
         <div className="mb-7">
           <div className="eyebrow">Interactive 3D tour</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
@@ -133,66 +133,8 @@ export default async function ThreeDDesignPage() {
         />
       </section>
 
-      {/* Building elevation: the same inventory as a floor-by-floor plan */}
-      <section id="elevation" className="border-t border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:py-20">
-          <div className="mb-7">
-            <div className="eyebrow">Building elevation</div>
-            <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
-              The residence, floor by floor
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
-              A 2D view of the same 28 residences and the same status colours. Use it for a quick
-              comparison, or when 3D is unavailable.
-            </p>
-          </div>
-          <div className="card p-4 sm:p-8">
-            <PublicMatrix units={units} />
-          </div>
-        </div>
-      </section>
-
-      {/* Film */}
-      <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <div className="eyebrow">The film</div>
-          <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Watch the film</h2>
-          {embed ? (
-            <div className="mt-7 overflow-hidden rounded-3xl border border-white/10 bg-black">
-              {isVideoFile ? (
-                <video src={embed} controls className="aspect-video w-full" preload="metadata" />
-              ) : (
-                <iframe
-                  src={embed}
-                  title="MIRAI Golf View Apartment film"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="aspect-video w-full"
-                />
-              )}
-            </div>
-          ) : (
-            <div className="relative mt-7 overflow-hidden rounded-3xl border border-white/10">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/seed/facade.webp" alt="MIRAI Golf View Apartment facade" className="h-[340px] w-full object-cover sm:h-[440px]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#071019] via-[#071019]/50 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
-                <div className="text-sm font-medium text-white">The film is being finished.</div>
-                <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#C9D6E4]">
-                  Ask your advisor for a private screening, or book a live video walkthrough from
-                  wherever you are.
-                </p>
-                <Link href="#enquire-3d" className="btn btn-gold btn-sm mt-4">
-                  Request a walkthrough
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
       {/* Penthouse tour filmstrip */}
-      <section id="tour" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:py-20">
+      <section id="tour" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-8 sm:py-12">
         <div className="mb-8">
           <div className="eyebrow">Penthouse visual tour</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Six frames, one level</h2>
@@ -229,8 +171,66 @@ export default async function ThreeDDesignPage() {
         </div>
       </section>
 
+      {/* Building elevation: the same inventory as a floor-by-floor plan */}
+      <section id="elevation" className="border-t border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl scroll-mt-24 px-5 py-8 sm:py-12">
+          <div className="mb-7">
+            <div className="eyebrow">Building elevation</div>
+            <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
+              The residence, floor by floor
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
+              A 2D view of the same 28 residences and the same status colours. Use it for a quick
+              comparison, or when 3D is unavailable.
+            </p>
+          </div>
+          <div className="card p-4 sm:p-8">
+            <PublicMatrix units={units} />
+          </div>
+        </div>
+      </section>
+
+      {/* Film */}
+      <section id="film" className="border-b border-white/[0.07] bg-[#0B1928]">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+          <div className="eyebrow">The film</div>
+          <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Watch the film</h2>
+          {embed ? (
+            <div className="mt-7 overflow-hidden rounded-3xl border border-white/10 bg-black">
+              {isVideoFile ? (
+                <video src={embed} controls className="aspect-video w-full" preload="metadata" />
+              ) : (
+                <iframe
+                  src={embed}
+                  title="MIRAI Golf View Apartment film"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="aspect-video w-full"
+                />
+              )}
+            </div>
+          ) : (
+            <div className="relative mt-7 overflow-hidden rounded-3xl border border-white/10">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/hero-section.jpeg" alt="MIRAI Golf View Apartment exterior" className="h-[340px] w-full object-cover sm:h-[440px]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#071019] via-[#071019]/50 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
+                <div className="text-sm font-medium text-white">The film is being finished.</div>
+                <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#C9D6E4]">
+                  Ask your advisor for a private screening, or book a live video walkthrough from
+                  wherever you are.
+                </p>
+                <Link href="#enquire-3d" className="btn btn-gold btn-sm mt-4">
+                  Request a walkthrough
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Enquiry */}
-      <section id="enquire-3d" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:py-20">
+      <section id="enquire-3d" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-8 sm:py-12">
         <div className="mb-8 text-center">
           <div className="eyebrow">Private walkthrough</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">

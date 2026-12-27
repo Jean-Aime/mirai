@@ -23,7 +23,7 @@ export default async function LocationPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Location</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             In the heart of Kimihurura.
@@ -50,9 +50,9 @@ export default async function LocationPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <div className="grid gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-start">
-          <div className="lg:sticky lg:top-24">
+          <div className="order-2 lg:sticky lg:top-24">
             <ConcentricRadarMap siteLat={settings.siteLat} siteLng={settings.siteLng} pois={ordered} />
             <p className="mt-3 text-[11px] leading-relaxed text-[#5C7288]">
               Pin numbers match the list. Rings show distance from MIRAI Golf View Apartment on a square-root
@@ -60,7 +60,7 @@ export default async function LocationPage() {
             </p>
           </div>
 
-          <div>
+          <div className="order-1">
             <div className="eyebrow">Nearby</div>
             <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
               {ordered.length} places that make life easier
@@ -97,7 +97,7 @@ export default async function LocationPage() {
       </section>
 
       <section className="border-t border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl px-5 py-8 sm:py-12">
           <div className="mb-8 text-center">
             <div className="eyebrow">Visit us</div>
             <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Book a viewing in Kimihurura</h2>

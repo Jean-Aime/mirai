@@ -20,7 +20,7 @@ export default async function AmenitiesPage() {
   return (
     <main>
       <section className="border-b border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">Amenities</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
             Hotel-style living, every single day.
@@ -32,12 +32,12 @@ export default async function AmenitiesPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         <AmenityBento amenities={amenities} />
       </section>
 
       <section className="border-t border-white/[0.07] bg-[#0B1928]">
-        <div className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl px-5 py-8 sm:py-12">
           <div className="mb-8 text-center">
             <div className="eyebrow">See it for yourself</div>
             <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
