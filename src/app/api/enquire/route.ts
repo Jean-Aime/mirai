@@ -2,12 +2,20 @@ import { NextResponse } from "next/server";
 import { createEnquiry } from "@/lib/services/enquiries";
 import { jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
 // Public enquiry intake used by /enquire, /location, /amenities and /buying.
 // Rate limited per IP: 5 submissions per 10 minutes.
 export async function POST(req: Request) {
+  if (isFrontendOnly()) {
+    return NextResponse.json(
+      { error: "Enquiries are not connected in this frontend-only preview." },
+      { status: 503 }
+    );
+  }
+
   try {
     const forwarded = req.headers.get("x-forwarded-for");
     const ip = forwarded?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";

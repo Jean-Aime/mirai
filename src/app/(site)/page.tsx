@@ -14,6 +14,7 @@ import { formatDistance } from "@/lib/geo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { AmenityBento } from "@/components/public/AmenityBento";
 import { UNIT_TYPE_LABELS, UNIT_TYPE_SHORT, type UnitType } from "@/lib/types";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ function Stat({ value, label, hint }: { value: string; label: string; hint?: str
 }
 
 export default async function HomePage() {
+  const frontendOnly = isFrontendOnly();
   const [settingsRaw, units, amenities, milestones, pois, slides, gallery] = await Promise.all([
     getSettings(),
     getResidences(),
@@ -377,21 +379,24 @@ export default async function HomePage() {
             Reserve your residence at MIRAI Golf View Apartment.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#C9D6E4]">
-            Tell us what you are looking for. A sales advisor replies within one working day, and we
-            can arrange a private viewing in person or by video.
+            {frontendOnly
+              ? "This is a visual preview. Enquiries and viewing requests will be connected when the backend is ready."
+              : "Tell us what you are looking for. A sales advisor replies within one working day, and we can arrange a private viewing in person or by video."}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/enquire" className="btn btn-gold">
               Start your enquiry
             </Link>
-            <a
-              href={`https://wa.me/${settings.whatsapp}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-ghost"
-            >
-              WhatsApp the sales team
-            </a>
+            {settings.whatsapp && (
+              <a
+                href={`https://wa.me/${settings.whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost"
+              >
+                WhatsApp the sales team
+              </a>
+            )}
           </div>
         </div>
       </section>

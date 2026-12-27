@@ -3,6 +3,7 @@ import { getAmenities, getResidences, getSettings } from "@/lib/data";
 import { availableUnitOptions } from "@/lib/units";
 import { AmenityBento } from "@/components/public/AmenityBento";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const metadata: Metadata = { title: "Amenities" };
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function AmenitiesPage() {
     getSettings(),
   ]);
   const settings = settingsRaw!;
+  const frontendOnly = isFrontendOnly();
 
   return (
     <main>
@@ -51,6 +53,7 @@ export default async function AmenitiesPage() {
             units={availableUnitOptions(units)}
             defaultIntent="DETAILS"
             whatsapp={settings.whatsapp}
+            frontendOnly={frontendOnly}
           />
         </div>
       </section>

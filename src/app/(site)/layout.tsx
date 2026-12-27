@@ -1,10 +1,12 @@
 import { getSettings } from "@/lib/data";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const frontendOnly = isFrontendOnly();
   const settings = await getSettings();
 
   if (!settings) {
@@ -28,9 +30,18 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="flex min-h-screen flex-col">
+      {frontendOnly && (
+        <div
+          role="status"
+          className="bg-[#C9A45C] px-4 py-2 text-center text-xs font-semibold text-[#0A1622]"
+        >
+          Client preview · Enquiries and admin tools are not connected yet.
+        </div>
+      )}
       <SiteHeader />
       <div className="flex-1">{children}</div>
       <SiteFooter
+        frontendOnly={frontendOnly}
         settings={{
           address: settings.address,
           phone: settings.phone,

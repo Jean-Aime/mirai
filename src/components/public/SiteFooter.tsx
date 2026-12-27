@@ -11,7 +11,13 @@ interface FooterSettings {
   contractorName: string;
 }
 
-export function SiteFooter({ settings }: { settings: FooterSettings }) {
+export function SiteFooter({
+  settings,
+  frontendOnly,
+}: {
+  settings: FooterSettings;
+  frontendOnly: boolean;
+}) {
   const year = new Date().getFullYear();
 
   return (
@@ -67,26 +73,35 @@ export function SiteFooter({ settings }: { settings: FooterSettings }) {
             <div className="eyebrow mb-4">Contact</div>
             <ul className="space-y-2.5 text-sm text-[#9FB3C8]">
               <li>{settings.address}</li>
-              <li>
-                <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="transition-colors hover:text-white">
-                  {settings.phone}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${settings.email}`} className="transition-colors hover:text-white">
-                  {settings.email}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`https://wa.me/${settings.whatsapp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  WhatsApp us
-                </a>
-              </li>
+              {settings.phone && (
+                <li>
+                  <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="transition-colors hover:text-white">
+                    {settings.phone}
+                  </a>
+                </li>
+              )}
+              {settings.email && (
+                <li>
+                  <a href={`mailto:${settings.email}`} className="transition-colors hover:text-white">
+                    {settings.email}
+                  </a>
+                </li>
+              )}
+              {settings.whatsapp && (
+                <li>
+                  <a
+                    href={`https://wa.me/${settings.whatsapp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-white"
+                  >
+                    WhatsApp us
+                  </a>
+                </li>
+              )}
+              {frontendOnly && (
+                <li className="text-xs text-[#8CA3BA]">Contact details will be added before launch.</li>
+              )}
             </ul>
           </div>
 
@@ -96,15 +111,18 @@ export function SiteFooter({ settings }: { settings: FooterSettings }) {
               <li><Link href="/enquire" className="transition-colors hover:text-white">Enquire</Link></li>
               <li><Link href="/privacy" className="transition-colors hover:text-white">Privacy policy</Link></li>
               <li><Link href="/terms" className="transition-colors hover:text-white">Terms of use</Link></li>
-              <li><Link href="/admin/login" className="transition-colors hover:text-white">Admin login</Link></li>
+              {!frontendOnly && (
+                <li><Link href="/admin/login" className="transition-colors hover:text-white">Admin login</Link></li>
+              )}
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] text-[#5C7288] sm:flex-row sm:items-center sm:justify-between">
           <div>
-            © {year} MIRAI Golf View APARTMENT. Developed by {settings.developerName}. Built by{" "}
-            {settings.contractorName}.
+            © {year} MIRAI Golf View APARTMENT.
+            {settings.developerName && <> Developed by {settings.developerName}.</>}
+            {settings.contractorName && <> Built by {settings.contractorName}.</>}
           </div>
           <div>All prices in USD. Images and renders are illustrative.</div>
         </div>

@@ -33,11 +33,12 @@ export interface BuildingTourProps {
   units: TourUnit[];
   hotspots: Hotspot[];
   defaultLighting: LightingPreset;
+  frontendOnly: boolean;
 }
 
 const REFRESH_MS = 12_000;
 
-export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourProps) {
+export function BuildingTour({ units, hotspots, defaultLighting, frontendOnly }: BuildingTourProps) {
   const router = useRouter();
 
   // Hotspots and the boot camera are taken once from the saved settings.
@@ -79,6 +80,7 @@ export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourP
 
   // Pull the latest statuses from the admin panel without a page reload.
   useEffect(() => {
+    if (frontendOnly) return;
     const refresh = () => {
       if (document.visibilityState === "visible") router.refresh();
     };
@@ -90,7 +92,7 @@ export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourP
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [router]);
+  }, [frontendOnly, router]);
 
   const handleHover = useCallback((id: string | null) => setHoveredId(id), []);
   const handleUserOrbit = useCallback(() => setActiveHotspotId(null), []);
@@ -175,7 +177,7 @@ export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourP
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 sm:p-4">
           <div className="rounded-2xl border border-white/10 bg-[#071019]/75 px-3 py-2 backdrop-blur">
             <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C9A45C]">
-              Live inventory
+              {frontendOnly ? "Preview inventory" : "Live inventory"}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
               {UNIT_STATUSES.map((status) => (
@@ -218,7 +220,7 @@ export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourP
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#57D69A] opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#57D69A]" />
               </span>
-              Live from the admin panel
+              {frontendOnly ? "Sample data · not connected" : "Live from the admin panel"}
               {lastSync
                 ? ` · ${lastSync.toLocaleTimeString("en-GB", {
                     hour: "2-digit",
@@ -305,10 +307,12 @@ export function BuildingTour({ units, hotspots, defaultLighting }: BuildingTourP
               Hover or tap a residence in the model.
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#8CA3BA]">
-              Every block is generated from the live inventory. Its mesh name comes from{" "}
+              {frontendOnly
+                ? "Every block in this model uses sample inventory. Its mesh name comes from "
+                : "Every block is generated from the live inventory. Its mesh name comes from "}
               <span className="font-mono text-[#C9D6E4]">meshNodeName</span> and its colour from
-              the unit status, so the model stays in step with the admin panel. Click a block to
-              focus the camera and pin its details, or pick a saved hotspot to move the camera.
+              the unit status. Click a block to focus the camera and pin its details, or pick a
+              saved hotspot to move the camera.
             </p>
           </div>
         )}

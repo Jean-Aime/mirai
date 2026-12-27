@@ -12,6 +12,7 @@ import { formatUsd } from "@/lib/format";
 import { availableUnitOptions } from "@/lib/units";
 import { LIGHTING_PRESETS, type Hotspot, type LightingPreset } from "@/lib/types";
 import type { TourUnit } from "@/lib/tour";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const metadata: Metadata = { title: "3D Design & Visual Tour" };
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export default async function ThreeDDesignPage() {
     getTourSlides(),
   ]);
   const settings = settingsRaw!;
+  const frontendOnly = isFrontendOnly();
   const hotspots = (settings.hotspots as unknown as Hotspot[]) ?? [];
   const embed = filmEmbed(settings.filmUrl);
   const isVideoFile = /\.(mp4|webm|mov)(\?.*)?$/i.test(settings.filmUrl);
@@ -84,10 +86,11 @@ export default async function ThreeDDesignPage() {
             See the building come alive.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B9C8D8]">
-            Explore the building in real time. Each residence is a real mesh in the 3D model,
-            named by its mesh node and coloured by its live status in the admin panel. Orbit the
-            tower, change the lighting preset, and jump between saved camera hotspots. Default
-            lighting: <span className="chip capitalize">{settings.default3DLighting}</span>
+            {frontendOnly
+              ? "Explore the building in this interactive preview. Each residence is a real mesh in the 3D model, named by its mesh node and coloured by its sample status."
+              : "Explore the building in real time. Each residence is a real mesh in the 3D model, named by its mesh node and coloured by its live status in the admin panel."}{" "}
+            Orbit the tower, change the lighting preset, and jump between saved camera hotspots.
+            Default lighting: <span className="chip capitalize">{settings.default3DLighting}</span>
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             {settings.filmUrl && (
@@ -116,13 +119,18 @@ export default async function ThreeDDesignPage() {
             Explore MIRAI Golf View Apartment in three dimensions
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
-            The scene is built from the live inventory in the database. Every residence mesh is
-            named with its <span className="font-mono text-[#C9D6E4]">meshNodeName</span> and
-            coloured with its status colour, so a change in the admin panel shows here within
-            seconds. Lighting presets and camera hotspots come from Media → 3D &amp; film.
+            {frontendOnly
+              ? "The scene uses sample inventory for this visual preview. Each residence mesh is named with its meshNodeName and coloured by its sample status."
+              : "The scene is built from the live inventory in the database. Every residence mesh is named with its meshNodeName and coloured with its status colour, so a change in the admin panel shows here within seconds."}{" "}
+            Lighting presets and camera hotspots come from Media → 3D &amp; film.
           </p>
         </div>
-        <BuildingTour units={tourUnits} hotspots={hotspots} defaultLighting={defaultLighting} />
+        <BuildingTour
+          units={tourUnits}
+          hotspots={hotspots}
+          defaultLighting={defaultLighting}
+          frontendOnly={frontendOnly}
+        />
       </section>
 
       {/* Building elevation: the same inventory as a floor-by-floor plan */}
@@ -245,6 +253,7 @@ export default async function ThreeDDesignPage() {
           units={availableUnitOptions(units)}
           defaultIntent="VIEWING"
           whatsapp={settings.whatsapp}
+          frontendOnly={frontendOnly}
         />
       </section>
     </main>

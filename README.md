@@ -25,7 +25,9 @@ If you already have a PostgreSQL server, set `DATABASE_URL` in `.env` and skip `
 
 ## Deploying a draft to Vercel
 
-The app can use Vercel's standard Next.js build. It needs a hosted PostgreSQL database; the embedded PostgreSQL runner and `.pgdata` directory are for local development only.
+For a frontend-only client preview, add `FRONTEND_ONLY=true` to the Vercel Preview environment and redeploy. Public pages use bundled sample data, enquiry forms are disabled, and admin routes are hidden. No database is used at runtime. Prisma client generation may still require a syntactically valid `DATABASE_URL`; if so, use a placeholder PostgreSQL URL only while `FRONTEND_ONLY=true` and do not use it for a backend-enabled deployment.
+
+When the backend is ready, remove `FRONTEND_ONLY`, configure a hosted PostgreSQL database, and seed it as described below. The embedded PostgreSQL runner and `.pgdata` directory are for local development only.
 
 1. Create a PostgreSQL database with a provider such as Neon, then import this GitHub repository into Vercel.
 2. Add these Vercel environment variables for the Preview deployment:

@@ -15,12 +15,14 @@ export function EnquiryForm({
   defaultUnitId,
   defaultIntent = "VIEWING",
   whatsapp,
+  frontendOnly,
 }: {
   sourcePath: string;
   units: UnitOption[];
   defaultUnitId?: string | null;
   defaultIntent?: EnquiryIntent;
   whatsapp: string;
+  frontendOnly: boolean;
 }) {
   const initialUnit = defaultUnitId && units.some((u) => u.id === defaultUnitId) ? defaultUnitId : "";
 
@@ -43,6 +45,7 @@ export function EnquiryForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (frontendOnly) return;
 
     if (fullName.trim().length < 2) {
       setError("Please enter your full name.");
@@ -132,6 +135,15 @@ export function EnquiryForm({
 
   return (
     <form onSubmit={submit} className="card p-6 sm:p-7" noValidate>
+      {frontendOnly && (
+        <div
+          role="status"
+          className="mb-5 rounded-xl border border-[#C9A45C]/40 bg-[#C9A45C]/10 px-4 py-3 text-sm text-[#E7D3A8]"
+        >
+          This is a visual preview. Enquiry submissions are not connected yet.
+        </div>
+      )}
+
       {/* Honeypot: hidden from humans, tempting for bots. */}
       <div className="hidden" aria-hidden="true">
         <label htmlFor={`company-${sourcePath}`}>Company</label>
@@ -153,6 +165,7 @@ export function EnquiryForm({
             role="radio"
             aria-checked={intent === option}
             onClick={() => setIntent(option)}
+            disabled={frontendOnly}
             className={cx(
               "flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[13px] font-medium transition-colors",
               intent === option
@@ -179,7 +192,7 @@ export function EnquiryForm({
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
             autoComplete="name"
-            disabled={busy}
+            disabled={busy || frontendOnly}
             required
           />
         </div>
@@ -193,7 +206,7 @@ export function EnquiryForm({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
-            disabled={busy}
+            disabled={busy || frontendOnly}
             required
           />
         </div>
@@ -207,7 +220,7 @@ export function EnquiryForm({
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+250 7…"
             autoComplete="tel"
-            disabled={busy}
+            disabled={busy || frontendOnly}
             required
           />
         </div>
@@ -218,7 +231,7 @@ export function EnquiryForm({
             className="input"
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
-            disabled={busy}
+            disabled={busy || frontendOnly}
           >
             <option value="">Not sure yet</option>
             {units.map((u) => (
@@ -244,7 +257,7 @@ export function EnquiryForm({
               min={today}
               value={preferredDate}
               onChange={(e) => setPreferredDate(e.target.value)}
-              disabled={busy}
+              disabled={busy || frontendOnly}
             />
           </div>
           <div>
@@ -254,7 +267,7 @@ export function EnquiryForm({
               className="input"
               value={timeOfDay}
               onChange={(e) => setTimeOfDay(e.target.value as TimeOfDay | "")}
-              disabled={busy}
+              disabled={busy || frontendOnly}
             >
               <option value="">Any time</option>
               {TIMES_OF_DAY.map((t) => (
@@ -271,7 +284,7 @@ export function EnquiryForm({
               className="input"
               value={reachBy}
               onChange={(e) => setReachBy(e.target.value as ReachBy | "")}
-              disabled={busy}
+              disabled={busy || frontendOnly}
             >
               <option value="">No preference</option>
               {REACH_OPTIONS.map((r) => (
@@ -292,7 +305,7 @@ export function EnquiryForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Tell us what you are looking for — budget, floor, view, timing, or any question."
-          disabled={busy}
+          disabled={busy || frontendOnly}
         />
       </div>
 
@@ -310,8 +323,8 @@ export function EnquiryForm({
           </a>
           . We never share your details.
         </p>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Sending…" : "Send enquiry"}
+        <button type="submit" className="btn btn-primary" disabled={busy || frontendOnly}>
+          {frontendOnly ? "Enquiries coming soon" : busy ? "Sending…" : "Send enquiry"}
         </button>
       </div>
     </form>

@@ -5,6 +5,7 @@ import { availableUnitOptions } from "@/lib/units";
 import { ConcentricRadarMap, POI_COLORS } from "@/components/public/ConcentricRadarMap";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { POI_CATEGORY_LABELS } from "@/lib/types";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const metadata: Metadata = { title: "Location" };
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function LocationPage() {
     getSettings(),
   ]);
   const settings = settingsRaw!;
+  const frontendOnly = isFrontendOnly();
   const ordered = [...pois].sort((a, b) => a.distanceMeters - b.distanceMeters);
 
   return (
@@ -100,8 +102,9 @@ export default async function LocationPage() {
             <div className="eyebrow">Visit us</div>
             <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Book a viewing in Kimihurura</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#8CA3BA]">
-              Choose a day and time that suit you. We will confirm your slot by WhatsApp, email or
-              phone.
+              {frontendOnly
+                ? "Viewing requests will be connected when the backend is ready."
+                : "Choose a day and time that suit you. We will confirm your slot by WhatsApp, email or phone."}
             </p>
           </div>
           <EnquiryForm
@@ -109,6 +112,7 @@ export default async function LocationPage() {
             units={availableUnitOptions(units)}
             defaultIntent="VIEWING"
             whatsapp={settings.whatsapp}
+            frontendOnly={frontendOnly}
           />
         </div>
       </section>

@@ -5,6 +5,7 @@ import { availableUnitOptions } from "@/lib/units";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { renderMarkdown } from "@/lib/markdown";
 import type { BuyingStep } from "@/lib/types";
+import { isFrontendOnly } from "@/lib/demo-mode";
 
 export const metadata: Metadata = { title: "Buying & Payment Plan" };
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function BuyingPage() {
     getResidences(),
   ]);
   const settings = settingsRaw!;
+  const frontendOnly = isFrontendOnly();
 
   const steps = (settings.buyingSteps as unknown as BuyingStep[]) ?? [];
 
@@ -38,7 +40,9 @@ export default async function BuyingPage() {
             A clear path from enquiry to keys.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B9C8D8]">
-            One payment plan, five simple steps and a team that answers. Handover is planned for{" "}
+            {frontendOnly
+              ? "This draft outlines the planned purchase process. Details will be confirmed before launch. Handover is currently planned for "
+              : "One payment plan, five simple steps and a team that answers. Handover is planned for "}
             <span className="font-semibold text-white">{settings.handoverLabel}</span>.
           </p>
         </div>
@@ -170,8 +174,9 @@ export default async function BuyingPage() {
           <div className="eyebrow">Talk to sales</div>
           <h2 className="display mt-3 text-3xl text-white sm:text-4xl">Ask us anything about buying</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#8CA3BA]">
-            Payment timing, reservation paperwork, buying from abroad — send your question and we
-            reply within one working day.
+            {frontendOnly
+              ? "The enquiry form is shown for layout review and is not connected in this preview."
+              : "Payment timing, reservation paperwork, buying from abroad — send your question and we reply within one working day."}
           </p>
         </div>
         <div className="mx-auto max-w-3xl">
@@ -180,6 +185,7 @@ export default async function BuyingPage() {
             units={availableUnitOptions(units)}
             defaultIntent="DETAILS"
             whatsapp={settings.whatsapp}
+            frontendOnly={frontendOnly}
           />
         </div>
       </section>
