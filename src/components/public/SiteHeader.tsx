@@ -41,9 +41,11 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link href="/enquire" className="btn btn-gold btn-sm">
-          Enquire
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/enquire" className="btn btn-gold btn-sm">
+            Enquire
+          </Link>
+        </div>
       </div>
 
       <nav

@@ -15,7 +15,6 @@ import {
 import { haversineMeters } from "../src/lib/geo";
 
 const prisma = new PrismaClient();
-const SEED_PASSWORD = process.env.SEED_PASSWORD || "Almasi#2026";
 const SITE_LAT = -1.9448;
 const SITE_LNG = 30.0886;
 const SEED_DIR = path.join(process.cwd(), "public", "images", "seed");
@@ -45,6 +44,14 @@ async function prepareImage(name: string, source: string): Promise<SeedImage> {
 
 async function main() {
   console.log("Seeding MIRAI Golf View APARTMENT ...");
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword || seedPassword.length < 16) {
+    throw new Error("Set SEED_PASSWORD to a unique password of at least 16 characters before seeding.");
+  }
+  const adminSeedPassword = process.env.ADMIN_SEED_PASSWORD || seedPassword;
+  if (adminSeedPassword.length < 8) {
+    throw new Error("ADMIN_SEED_PASSWORD must be at least 8 characters.");
+  }
 
   const publicDir = path.join(process.cwd(), "public");
   const exterior = await prepareImage(
@@ -74,9 +81,12 @@ async function main() {
   // -------------------------------------------------------------------------
   // Team accounts (invite-only; passwords hashed with bcrypt)
   // -------------------------------------------------------------------------
-  const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
+  const [passwordHash, adminPasswordHash] = await Promise.all([
+    bcrypt.hash(seedPassword, 10),
+    bcrypt.hash(adminSeedPassword, 10),
+  ]);
   const users: { email: string; name: string; role: Role }[] = [
-    { email: "admin@almasiresidence.com", name: "Olivier Habimana", role: "SUPER_ADMIN" },
+    { email: "admin@mirai.com", name: "MIRAI Administrator", role: "SUPER_ADMIN" },
     { email: "sales@almasiresidence.com", name: "Claire Ingabire", role: "SALES_MANAGER" },
     { email: "content@almasiresidence.com", name: "Yves Nkurunziza", role: "CONTENT_EDITOR" },
     { email: "viewer@almasiresidence.com", name: "Board Viewer", role: "VIEWER" },
@@ -85,8 +95,12 @@ async function main() {
   for (const user of users) {
     const row = await prisma.user.upsert({
       where: { email: user.email },
-      create: { ...user, passwordHash, isActive: true },
-      update: { name: user.name, role: user.role, isActive: true, passwordHash },
+      create: {
+        ...user,
+        passwordHash: user.role === "SUPER_ADMIN" ? adminPasswordHash : passwordHash,
+        isActive: true,
+      },
+      update: {},
     });
     userIds[user.role] = row.id;
   }
@@ -416,7 +430,7 @@ Questions about these terms: sales@almasiresidence.com.`;
   console.log("  ✓ 28 residences (12 available, 4 booked, 2 sold, 10 unavailable)");
 
   // -------------------------------------------------------------------------
-  // Gallery — 9 curated items across all 6 categories
+  // Gallery — curated MIRAI exterior and interior items
   // -------------------------------------------------------------------------
   const gallerySeed: { id: string; title: string; category: GalleryCategory; image: SeedImage; sortOrder: number }[] = [
     { id: "seed-exterior", title: "MIRAI Golf View Residence", category: "EXTERIOR", image: images.exterior, sortOrder: 0 },
@@ -437,10 +451,10 @@ Questions about these terms: sales@almasiresidence.com.`;
     };
     await prisma.galleryItem.upsert({ where: { id: item.id }, create: { id: item.id, ...data }, update: data });
   }
-  console.log("  ✓ gallery (9 items)");
+  console.log(`  ✓ gallery (${gallerySeed.length} items)`);
 
   // -------------------------------------------------------------------------
-  // Penthouse visual tour — 6 frames
+  // Penthouse visual tour
   // -------------------------------------------------------------------------
   const tourSeed = [
     { id: "tour-1", orderIndex: 1, eyebrow: "MIRAI GOLF VIEW RESIDENCE", title: "The Residence", subtitle: "A contemporary residence set among Kigali's green hills.", imageUrl: images.exterior.url },
@@ -451,7 +465,7 @@ Questions about these terms: sales@almasiresidence.com.`;
     const { id, ...data } = slide;
     await prisma.tourSlide.upsert({ where: { id }, create: { id, ...data }, update: data });
   }
-  console.log("  ✓ 6 tour frames");
+  console.log(`  ✓ ${tourSeed.length} tour frames`);
 
   // -------------------------------------------------------------------------
   // 14 POIs around Kimihurura — distances computed with Haversine
@@ -665,7 +679,7 @@ Questions about these terms: sales@almasiresidence.com.`;
 
   console.log("\nSeed complete.");
   console.log("Admin panel:  /admin/login");
-  console.log("Accounts (password: " + SEED_PASSWORD + "):");
+  console.log("Initial password: use SEED_PASSWORD from your local .env");
   for (const u of users) console.log(`  ${u.role.padEnd(15)} ${u.email}`);
 }
 

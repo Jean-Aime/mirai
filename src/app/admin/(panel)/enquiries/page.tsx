@@ -32,6 +32,7 @@ export default async function EnquiriesPage({
       include: {
         unit: { select: { id: true, status: true, priceUsd: true } },
         assignedTo: { select: { id: true, name: true } },
+        buyerInvitation: { select: { expiresAt: true, acceptedAt: true, revokedAt: true } },
       },
     }),
     prisma.user.findMany({
@@ -50,6 +51,7 @@ export default async function EnquiriesPage({
       leads={leads}
       agents={agentRows}
       initialLeadId={lead ?? null}
+      buyerInvitationsEnabled={process.env.NODE_ENV === "development"}
     />
   );
 }

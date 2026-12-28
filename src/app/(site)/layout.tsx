@@ -1,13 +1,15 @@
-import { getSettings } from "@/lib/data";
+import { getResidences, getSettings } from "@/lib/data";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
+import { EnquiryDrawerShell } from "@/components/public/EnquiryDrawerShell";
 import { isFrontendOnly } from "@/lib/demo-mode";
+import { allUnitOptions } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const frontendOnly = isFrontendOnly();
-  const settings = await getSettings();
+  const [settings, residences] = await Promise.all([getSettings(), getResidences()]);
 
   if (!settings) {
     return (
@@ -29,30 +31,42 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {frontendOnly && (
-        <div
-          role="status"
-          className="bg-[#C9A45C] px-4 py-2 text-center text-xs font-semibold text-[#0A1622]"
-        >
-          Client preview · Enquiries and admin tools are not connected yet.
-        </div>
-      )}
-      <SiteHeader />
-      <div className="flex-1">{children}</div>
-      <SiteFooter
-        frontendOnly={frontendOnly}
-        settings={{
-          address: settings.address,
-          phone: settings.phone,
-          email: settings.email,
-          whatsapp: settings.whatsapp,
-          facebookUrl: settings.facebookUrl,
-          instagramUrl: settings.instagramUrl,
-          developerName: settings.developerName,
-          contractorName: settings.contractorName,
-        }}
-      />
-    </div>
+    <EnquiryDrawerShell
+      units={allUnitOptions(residences)}
+      settings={{
+        address: settings.address,
+        mapsUrl: settings.mapsUrl,
+        phone: settings.phone,
+        email: settings.email,
+        whatsapp: settings.whatsapp,
+      }}
+      frontendOnly={frontendOnly}
+    >
+      <div className="flex min-h-screen flex-col">
+        {frontendOnly && (
+          <div
+            role="status"
+            className="bg-[#C9A45C] px-4 py-2 text-center text-xs font-semibold text-[#0A1622]"
+          >
+            Client preview · Enquiries and admin tools are not connected yet.
+          </div>
+        )}
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter
+          frontendOnly={frontendOnly}
+          settings={{
+            address: settings.address,
+            phone: settings.phone,
+            email: settings.email,
+            whatsapp: settings.whatsapp,
+            facebookUrl: settings.facebookUrl,
+            instagramUrl: settings.instagramUrl,
+            developerName: settings.developerName,
+            contractorName: settings.contractorName,
+          }}
+        />
+      </div>
+    </EnquiryDrawerShell>
   );
 }

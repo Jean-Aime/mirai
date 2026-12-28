@@ -28,7 +28,7 @@ async function actorFor(email: string): Promise<Actor> {
 
 beforeAll(async () => {
   startedAt = new Date();
-  admin = await actorFor("admin@almasiresidence.com");
+  admin = await actorFor("admin@mirai.com");
   sales = await actorFor("sales@almasiresidence.com");
   editor = await actorFor("content@almasiresidence.com");
   viewer = await actorFor("viewer@almasiresidence.com");
@@ -149,6 +149,36 @@ describe("Available unit pricing invariant", () => {
     expect((log?.beforeJson as Record<string, unknown>)?.status).toBe("UNAVAILABLE");
     expect((log?.afterJson as Record<string, unknown>)?.status).toBe("AVAILABLE");
     expect((log?.afterJson as Record<string, unknown>)?.priceUsd).toBe(105000);
+  });
+
+  it("protects an approved buyer residence from reassignment or deletion", async () => {
+    const buyer = await prisma.buyerAccount.create({
+      data: {
+        email: `buyer-test-${Date.now()}@example.test`,
+        name: "Buyer Portal Test",
+        passwordHash: "not-used-by-this-test",
+      },
+    });
+
+    try {
+      await updateResidence(admin, TEST_UNIT_ID, { status: "RESERVED" });
+      await prisma.buyerReservation.create({
+        data: {
+          buyerId: buyer.id,
+          residenceId: TEST_UNIT_ID,
+          status: "APPROVED",
+          priceUsd: 105000,
+        },
+      });
+
+      await expect(updateResidence(admin, TEST_UNIT_ID, { status: "AVAILABLE" })).rejects.toMatchObject({
+        status: 409,
+      });
+      await expect(deleteResidence(admin, TEST_UNIT_ID)).rejects.toMatchObject({ status: 409 });
+    } finally {
+      await prisma.buyerReservation.deleteMany({ where: { buyerId: buyer.id } });
+      await prisma.buyerAccount.delete({ where: { id: buyer.id } });
+    }
   });
 
   it("only lets SUPER_ADMIN delete a residence", async () => {

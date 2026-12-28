@@ -167,8 +167,12 @@ export default async function HomePage() {
             <div>
               <div className="eyebrow">The building</div>
               <h2 className="display mt-3 text-3xl text-white sm:text-4xl">
-                Explore the residences floor by floor.
+                Explore MIRAI
               </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#9FB3C8]">
+                Turn through the building and see every residence level, availability and
+                proposed price as it stands today.
+              </p>
             </div>
             <Link href="/3d-design#tour-3d" className="btn btn-ghost btn-sm">
               Explore the 3D tour →

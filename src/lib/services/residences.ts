@@ -32,6 +32,19 @@ export async function updateResidence(
   const existing = await prisma.residence.findUnique({ where: { id } });
   if (!existing) throw new ApiError(404, `Unit "${id}" was not found.`);
 
+  if (input.status !== undefined) {
+    const buyerCommitment = await prisma.buyerReservation.findFirst({
+      where: {
+        residenceId: id,
+        status: { in: ["APPROVED", "PAYMENT_IN_PROGRESS", "COMPLETED"] },
+      },
+      select: { id: true },
+    });
+    if (buyerCommitment && input.status !== "RESERVED" && input.status !== "SOLD") {
+      throw new ApiError(409, "This residence has an approved buyer request and cannot be reopened or reassigned.");
+    }
+  }
+
   const structuralChanges: string[] = [];
   if (input.id !== undefined && input.id !== existing.id) structuralChanges.push("id");
   if (input.type !== undefined && input.type !== existing.type) structuralChanges.push("type");
@@ -130,6 +143,13 @@ export async function deleteResidence(actor: Actor, id: string, meta: ServiceMet
   assertPermission(actor, "deleteResidence");
   const existing = await prisma.residence.findUnique({ where: { id } });
   if (!existing) throw new ApiError(404, `Unit "${id}" was not found.`);
+  const buyerHistory = await prisma.buyerReservation.findFirst({
+    where: { residenceId: id },
+    select: { id: true },
+  });
+  if (buyerHistory) {
+    throw new ApiError(409, "A residence with buyer request history cannot be deleted.");
+  }
 
   const before = snapshot(existing);
   await prisma.$transaction(async (tx) => {

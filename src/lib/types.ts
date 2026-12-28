@@ -207,6 +207,11 @@ export interface EnquiryDTO {
 export interface LeadRow extends EnquiryDTO {
   unit?: { id: string; status: UnitStatus; priceUsd: number | null } | null;
   assignedTo?: { id: string; name: string } | null;
+  buyerInvitation?: {
+    expiresAt: string;
+    acceptedAt: string | null;
+    revokedAt: string | null;
+  } | null;
 }
 
 export interface AgentRow {

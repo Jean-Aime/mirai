@@ -11,6 +11,7 @@ interface UnitOption {
 
 export function EnquiryForm({
   sourcePath,
+  idPrefix,
   units,
   defaultUnitId,
   defaultIntent = "VIEWING",
@@ -18,6 +19,7 @@ export function EnquiryForm({
   frontendOnly,
 }: {
   sourcePath: string;
+  idPrefix?: string;
   units: UnitOption[];
   defaultUnitId?: string | null;
   defaultIntent?: EnquiryIntent;
@@ -25,6 +27,7 @@ export function EnquiryForm({
   frontendOnly: boolean;
 }) {
   const initialUnit = defaultUnitId && units.some((u) => u.id === defaultUnitId) ? defaultUnitId : "";
+  const fieldPrefix = idPrefix ?? sourcePath;
 
   const [intent, setIntent] = useState<EnquiryIntent>(defaultIntent);
   const [fullName, setFullName] = useState("");
@@ -146,9 +149,9 @@ export function EnquiryForm({
 
       {/* Honeypot: hidden from humans, tempting for bots. */}
       <div className="hidden" aria-hidden="true">
-        <label htmlFor={`company-${sourcePath}`}>Company</label>
+        <label htmlFor={`company-${fieldPrefix}`}>Company</label>
         <input
-          id={`company-${sourcePath}`}
+          id={`company-${fieldPrefix}`}
           tabIndex={-1}
           autoComplete="off"
           value={company}
@@ -184,9 +187,9 @@ export function EnquiryForm({
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label" htmlFor={`name-${sourcePath}`}>Full name *</label>
+          <label className="label" htmlFor={`name-${fieldPrefix}`}>Full name *</label>
           <input
-            id={`name-${sourcePath}`}
+            id={`name-${fieldPrefix}`}
             className="input"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -197,9 +200,9 @@ export function EnquiryForm({
           />
         </div>
         <div>
-          <label className="label" htmlFor={`email-${sourcePath}`}>Email *</label>
+          <label className="label" htmlFor={`email-${fieldPrefix}`}>Email *</label>
           <input
-            id={`email-${sourcePath}`}
+            id={`email-${fieldPrefix}`}
             type="email"
             className="input"
             value={email}
@@ -211,9 +214,9 @@ export function EnquiryForm({
           />
         </div>
         <div>
-          <label className="label" htmlFor={`phone-${sourcePath}`}>Phone / WhatsApp *</label>
+          <label className="label" htmlFor={`phone-${fieldPrefix}`}>Phone / WhatsApp *</label>
           <input
-            id={`phone-${sourcePath}`}
+            id={`phone-${fieldPrefix}`}
             type="tel"
             className="input"
             value={phone}
@@ -225,9 +228,9 @@ export function EnquiryForm({
           />
         </div>
         <div>
-          <label className="label" htmlFor={`unit-${sourcePath}`}>Residence of interest</label>
+          <label className="label" htmlFor={`unit-${fieldPrefix}`}>Residence of interest</label>
           <select
-            id={`unit-${sourcePath}`}
+            id={`unit-${fieldPrefix}`}
             className="input"
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
@@ -249,9 +252,9 @@ export function EnquiryForm({
         </div>
         <div className="mt-3 grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="label" htmlFor={`date-${sourcePath}`}>Day</label>
+            <label className="label" htmlFor={`date-${fieldPrefix}`}>Day</label>
             <input
-              id={`date-${sourcePath}`}
+              id={`date-${fieldPrefix}`}
               type="date"
               className="input"
               min={today}
@@ -261,9 +264,9 @@ export function EnquiryForm({
             />
           </div>
           <div>
-            <label className="label" htmlFor={`time-${sourcePath}`}>Time of day</label>
+            <label className="label" htmlFor={`time-${fieldPrefix}`}>Time of day</label>
             <select
-              id={`time-${sourcePath}`}
+              id={`time-${fieldPrefix}`}
               className="input"
               value={timeOfDay}
               onChange={(e) => setTimeOfDay(e.target.value as TimeOfDay | "")}
@@ -278,9 +281,9 @@ export function EnquiryForm({
             </select>
           </div>
           <div>
-            <label className="label" htmlFor={`reach-${sourcePath}`}>Reach me by</label>
+            <label className="label" htmlFor={`reach-${fieldPrefix}`}>Reach me by</label>
             <select
-              id={`reach-${sourcePath}`}
+              id={`reach-${fieldPrefix}`}
               className="input"
               value={reachBy}
               onChange={(e) => setReachBy(e.target.value as ReachBy | "")}
@@ -298,9 +301,9 @@ export function EnquiryForm({
       </div>
 
       <div className="mt-5">
-        <label className="label" htmlFor={`notes-${sourcePath}`}>Message</label>
+        <label className="label" htmlFor={`notes-${fieldPrefix}`}>Message</label>
         <textarea
-          id={`notes-${sourcePath}`}
+          id={`notes-${fieldPrefix}`}
           className="input min-h-[96px]"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

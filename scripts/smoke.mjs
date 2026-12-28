@@ -5,7 +5,10 @@ import sharp from "sharp";
 import { PrismaClient } from "@prisma/client";
 
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:3000";
-const PASSWORD = process.env.SEED_PASSWORD || "Almasi#2026";
+const PASSWORD = process.env.SEED_PASSWORD;
+const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD || PASSWORD;
+if (!PASSWORD) throw new Error("Set SEED_PASSWORD in .env before running the smoke test.");
+if (!ADMIN_PASSWORD) throw new Error("Set ADMIN_SEED_PASSWORD or SEED_PASSWORD in .env before running the smoke test.");
 const prisma = new PrismaClient();
 
 let failures = 0;
@@ -45,14 +48,14 @@ function clean(html) {
   return html.replace(/<!-- -->/g, "").replace(/\s+/g, " ");
 }
 
-async function login(email) {
+async function login(email, password = PASSWORD) {
   const session = new Session();
   const csrfRes = await session.fetch("/api/auth/csrf");
   const { csrfToken } = await csrfRes.json();
   const body = new URLSearchParams({
     csrfToken,
     email,
-    password: PASSWORD,
+    password,
     redirect: "false",
     callbackUrl: `${BASE}/admin`,
   });
@@ -121,7 +124,7 @@ async function main() {
   check("PATCH /api/admin/** without session → 401", anonPatch.status === 401);
 
   // ---------------------------------------------------------------- admin login
-  const admin = await login("admin@almasiresidence.com");
+  const admin = await login("admin@mirai.com", ADMIN_PASSWORD);
   check("SUPER_ADMIN sign-in sets session cookie", admin.hasSession, `status ${admin.status} ${JSON.stringify(admin.data).slice(0, 120)}`);
   const adminHome = await admin.session.fetch("/admin");
   check(

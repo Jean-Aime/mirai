@@ -15,6 +15,7 @@ const PERMISSION_MAP = {
   editSettings: ["SUPER_ADMIN"],
   manageUsers: ["SUPER_ADMIN"],
   viewAudit: ["SUPER_ADMIN"],
+  manageBuyerReservations: ["SUPER_ADMIN", "SALES_MANAGER"],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof PERMISSION_MAP;

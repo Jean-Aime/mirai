@@ -102,6 +102,28 @@ export async function updateEnquiry(
   const before = snapshot(existing);
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.enquiry.update({ where: { id }, data });
+    if (row.crmStatus !== "RESERVATION_DISCUSSED") {
+      const invitation = await tx.buyerInvitation.findFirst({
+        where: { enquiryId: id, acceptedAt: null, revokedAt: null },
+        select: { id: true },
+      });
+      if (invitation) {
+        const revoked = await tx.buyerInvitation.updateMany({
+          where: { id: invitation.id, acceptedAt: null, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        if (revoked.count === 1) {
+          await logAudit(tx, {
+            actor,
+            entityType: "BuyerInvitation",
+            entityId: invitation.id,
+            action: "REVOKE",
+            after: { reason: "CRM lead is no longer qualified for buyer portal access." },
+            ipAddress: meta.ip ?? null,
+          });
+        }
+      }
+    }
     await logAudit(tx, {
       actor,
       entityType: "Enquiry",

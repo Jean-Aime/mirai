@@ -46,11 +46,13 @@ export function EnquiriesClient({
   leads,
   agents,
   initialLeadId,
+  buyerInvitationsEnabled,
 }: {
   actor: Actor;
   leads: LeadRow[];
   agents: AgentRow[];
   initialLeadId: string | null;
+  buyerInvitationsEnabled: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("ALL");
@@ -68,6 +70,10 @@ export function EnquiriesClient({
   const [rescheduleTime, setRescheduleTime] = useState<TimeOfDay>("MORNING");
   const [expiry, setExpiry] = useState("");
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const [inviteUrl, setInviteUrl] = useState("");
+  const [inviteExpiresAt, setInviteExpiresAt] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const selected = leads.find((l) => l.id === selectedId) ?? null;
 
@@ -81,6 +87,9 @@ export function EnquiriesClient({
       setExpiry("");
       setError(null);
       setNotice(null);
+      setInviteUrl("");
+      setInviteExpiresAt("");
+      setInviteCopied(false);
     }
     // Only reset the local form controls when a different lead is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,6 +137,15 @@ export function EnquiriesClient({
     setNotice(null);
     try {
       await apiRequest(`/api/admin/enquiries/${selected.id}`, { method: "PATCH", body });
+      if (
+        (typeof body.crmStatus === "string" && body.crmStatus !== "RESERVATION_DISCUSSED") ||
+        body.confirmViewing === true ||
+        body.reschedule
+      ) {
+        setInviteUrl("");
+        setInviteExpiresAt("");
+        setInviteCopied(false);
+      }
       if (successMessage) setNotice(successMessage);
       router.refresh();
       return true;
@@ -169,6 +187,38 @@ export function EnquiriesClient({
       { reschedule: { preferredDate: rescheduleDate, timeOfDay: rescheduleTime } },
       "Viewing rescheduled and sent back to the viewing queue."
     );
+  }
+
+  async function createBuyerInvitation() {
+    if (!selected) return;
+    setInviteBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiRequest<{ token: string; expiresAt: string }>(
+        `/api/admin/enquiries/${encodeURIComponent(selected.id)}/buyer-invitation`,
+        { method: "POST" }
+      );
+      setInviteUrl(`${window.location.origin}/account/invite#token=${encodeURIComponent(result.token)}`);
+      setInviteExpiresAt(result.expiresAt);
+      setInviteCopied(false);
+      setNotice("Invitation link created. Copy and deliver it directly to the qualified buyer; it will be shown only in this drawer.");
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function copyBuyerInvitation() {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setInviteCopied(true);
+    } catch {
+      setError("Could not copy the invitation link. Select and copy the link manually.");
+    }
   }
 
   async function markReserved() {
@@ -378,7 +428,7 @@ export function EnquiriesClient({
       <Drawer
         open={!!selected}
         onClose={() => {
-          if (busy) return;
+          if (busy || inviteBusy) return;
           setSelectedId(null);
           setError(null);
           setNotice(null);
@@ -464,12 +514,11 @@ export function EnquiriesClient({
                 </a>
               </div>
               <div className="mt-3 rounded-2xl border border-white/[0.07] bg-[#0A1622]/50 p-4">
-                <div className="text-sm font-medium text-white">Mark linked residence Reserved</div>
+                <div className="text-sm font-medium text-white">Temporary internal hold</div>
                 {selected.unit ? (
                   <>
                     <p className="mt-1 text-[11px] leading-relaxed text-[#8CA3BA]">
-                      This moves unit {selected.unit.id} to Reserved, links it to this lead and updates
-                      the public site. You can add an expiry for the hold.
+                      This changes public availability and is only an internal hold, not buyer approval or a confirmed sale. You can add an expiry.
                     </p>
                     <div className="mt-3 flex flex-wrap items-end gap-2">
                       <div className="min-w-[200px] flex-1">
@@ -488,7 +537,7 @@ export function EnquiriesClient({
                         onClick={() => void markReserved()}
                         disabled={busy || selected.unit.status === "RESERVED"}
                       >
-                        {selected.unit.status === "RESERVED" ? "Already reserved" : `Mark ${selected.unit.id} Reserved`}
+                        {selected.unit.status === "RESERVED" ? "Already on hold" : `Place hold on ${selected.unit.id}`}
                       </button>
                     </div>
                   </>
@@ -500,6 +549,67 @@ export function EnquiriesClient({
                 )}
               </div>
             </section>
+
+            {(selected.buyerInvitation || selected.crmStatus === "RESERVATION_DISCUSSED") && (
+              <section>
+                <div className="label">Buyer portal access</div>
+                <div className="rounded-2xl border border-[#C9A45C]/20 bg-[#0A1622]/50 p-4">
+                  {selected.buyerInvitation?.acceptedAt ? (
+                    <p className="text-sm text-[#B6E3C9]">Invitation accepted. Buyer account is active; reservation review remains a separate step.</p>
+                  ) : selected.buyerInvitation?.revokedAt ? (
+                    <p className="text-sm text-[#C9D6E4]">Previous invitation was revoked.</p>
+                  ) : selected.buyerInvitation ? (
+                    <p className="text-sm text-[#C9D6E4]">
+                      Invitation {new Date(selected.buyerInvitation.expiresAt) <= new Date() ? "expired" : "issued"} · expires {formatDateTime(selected.buyerInvitation.expiresAt)}.
+                      {inviteUrl ? " A fresh link is available below." : " Reissuing creates a new link and invalidates the previous one."}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-[#C9D6E4]">
+                      Invite only after you have spoken with and qualified this lead. Their enquiry will not be treated as an approved sale.
+                    </p>
+                  )}
+                  {!selected.buyerInvitation?.acceptedAt && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-gold btn-sm mt-3"
+                        onClick={() => void createBuyerInvitation()}
+                        disabled={inviteBusy || busy || selected.crmStatus !== "RESERVATION_DISCUSSED" || !buyerInvitationsEnabled}
+                      >
+                        {inviteBusy
+                          ? "Creating link…"
+                          : selected.buyerInvitation
+                            ? "Create new invitation link"
+                            : "Invite to buyer portal"}
+                      </button>
+                      {selected.crmStatus !== "RESERVATION_DISCUSSED" && (
+                        <p className="mt-2 text-xs text-[#8CA3BA]">Save the CRM stage as “Reservation discussed” before creating an invitation.</p>
+                      )}
+                      {!buyerInvitationsEnabled && (
+                        <p className="mt-2 text-xs text-[#8CA3BA]">Invitations are currently available in local development only.</p>
+                      )}
+                    </>
+                  )}
+                  {inviteUrl && (
+                    <div className="mt-4 border-t border-white/10 pt-4">
+                      <label className="label" htmlFor="buyer-invitation-url">One-time invitation link</label>
+                      <input id="buyer-invitation-url" className="input text-xs" readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} />
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyBuyerInvitation()}>
+                          {inviteCopied ? "Copied" : "Copy link"}
+                        </button>
+                        <span className="text-xs text-[#8CA3BA]">
+                          Expires {inviteExpiresAt ? formatDateTime(inviteExpiresAt) : "in 48 hours"}. Deliver it directly and securely; it is not emailed automatically.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <p className="mt-3 text-xs leading-5 text-[#8CA3BA]">
+                    Accepting the invite creates portal access, not an approved reservation. Staff review, agreement and payment steps remain separate.
+                  </p>
+                </div>
+              </section>
+            )}
 
             {/* CRM stage */}
             <section>
