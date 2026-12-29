@@ -36,7 +36,17 @@ export async function updateResidence(
     const buyerCommitment = await prisma.buyerReservation.findFirst({
       where: {
         residenceId: id,
-        status: { in: ["APPROVED", "PAYMENT_IN_PROGRESS", "COMPLETED"] },
+        status: {
+          in: [
+            "RESERVATION_IN_PROGRESS",
+            "PAYMENT_EVIDENCE_SUBMITTED",
+            "PAYMENT_CONFIRMED",
+            "COMPLETE",
+            "APPROVED",
+            "PAYMENT_IN_PROGRESS",
+            "COMPLETED",
+          ],
+        },
       },
       select: { id: true },
     });

@@ -25,7 +25,18 @@ describe("frontend-only preview", () => {
 
     expect(isFrontendOnly()).toBe(true);
     expect(settings?.email).toBe("");
-    expect(residences).toHaveLength(28);
+    expect(residences).toHaveLength(20);
+    expect(residences.find((unit) => unit.id === "A1")).toMatchObject({
+      bedrooms: 2,
+      status: "BOOKED",
+      priceUsd: 250000,
+    });
+    expect(residences.find((unit) => unit.id === "A5")).toMatchObject({
+      type: "THREE_BR",
+      bedrooms: 3,
+      status: "AVAILABLE",
+      priceUsd: 320000,
+    });
   });
 
   it("defaults to preview mode when DATABASE_URL is missing", () => {

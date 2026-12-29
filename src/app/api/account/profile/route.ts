@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { requireBuyerActor, clientIpFromHeaders } from "@/lib/authz";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { jsonError, readJson } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-
-const profileSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  phone: z.string().trim().max(40).optional().nullable(),
-  country: z.string().trim().max(80).optional().nullable(),
-});
+import { rateLimit } from "@/lib/rate-limit";
+import { buyerProfileSchema } from "@/lib/buyer-validators";
 
 export async function PATCH(request: Request) {
   try {
+    assertTrustedOrigin(request);
     const buyer = await requireBuyerActor();
-    const input = profileSchema.parse(await readJson(request));
+    const limited = await rateLimit(`buyer-profile-update:${buyer.id}`, 30, 10 * 60 * 1000);
+    if (!limited.success) {
+      return NextResponse.json(
+        { error: "Too many updates. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limited.retryAfterSeconds) } }
+      );
+    }
+    const input = buyerProfileSchema.parse(await readJson(request));
     await prisma.$transaction(async (transaction) => {
       await transaction.buyerAccount.update({
         where: { id: buyer.id },

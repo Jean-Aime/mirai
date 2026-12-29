@@ -1,7 +1,11 @@
-import { redirect } from "next/navigation";
+import { getBuyerPortalConfig } from "@/lib/buyer-config";
+import { BuyerRegisterForm } from "@/components/buyer/BuyerRegisterForm";
 
-export const metadata = { title: "Buyer portal access" };
+export const metadata = { title: "Create account" };
 
 export default function BuyerRegisterPage() {
-  redirect("/enquire");
+  const config = getBuyerPortalConfig();
+  return (
+    <BuyerRegisterForm enabled={config.ready} configIssues={config.issues} />
+  );
 }

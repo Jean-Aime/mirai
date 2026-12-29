@@ -158,7 +158,7 @@ export function DashboardClient({
             <span className="text-lg text-[#5C7288]">/ {kpis.total}</span>
           </div>
           <div className="mt-3 text-xs text-[#8CA3BA]">
-            {kpis.availableByType.ONE_BR} × 1BR · {kpis.availableByType.TWO_BR} × 2BR ·{" "}
+            {kpis.availableByType.TWO_BR} × 2BR · {kpis.availableByType.THREE_BR} × 3BR ·{" "}
             {kpis.availableByType.PENTHOUSE} × PH
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">

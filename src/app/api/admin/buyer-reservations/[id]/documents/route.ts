@@ -1,21 +1,22 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireActor, clientIpFromHeaders } from "@/lib/authz";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { ApiError } from "@/lib/errors";
 import { jsonError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { assertPermission } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
 import { encryptBuyerDocument } from "@/lib/buyer-security";
+import { deleteBuyerDocument, storeBuyerDocument } from "@/lib/buyer-document-storage";
 
 export const runtime = "nodejs";
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  let filePath: string | null = null;
+  let privateKey: string | null = null;
   try {
+    assertTrustedOrigin(request);
     const actor = await requireActor();
     assertPermission(actor, "manageBuyerReservations");
     if (process.env.NODE_ENV !== "development") {
@@ -42,11 +43,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       throw new ApiError(422, "Only PDF agreement files are accepted.");
     }
 
-    const privateKey = randomUUID();
-    const directory = path.join(process.cwd(), ".private", "buyer-documents");
-    filePath = path.join(directory, `${privateKey}.enc`);
-    await mkdir(directory, { recursive: true });
-    await writeFile(filePath, encryptBuyerDocument(bytes), { flag: "wx" });
+    privateKey = await storeBuyerDocument(encryptBuyerDocument(bytes));
 
     try {
       const document = await prisma.$transaction(async (transaction) => {
@@ -85,7 +82,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       });
       return NextResponse.json({ document }, { status: 201 });
     } catch (error) {
-      await unlink(filePath);
+      await deleteBuyerDocument(privateKey);
       throw error;
     }
   } catch (error) {

@@ -22,14 +22,14 @@ export default async function BuyingPage() {
 
   const steps = (settings.buyingSteps as unknown as BuyingStep[]) ?? [];
 
-  const oneBrPrices = units
-    .filter((u) => u.type === "ONE_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
-    .map((u) => u.priceUsd!);
   const twoBrPrices = units
     .filter((u) => u.type === "TWO_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
     .map((u) => u.priceUsd!);
-  const oneBrPrice = oneBrPrices.length ? Math.min(...oneBrPrices) : 105000;
-  const twoBrPrice = twoBrPrices.length ? Math.min(...twoBrPrices) : 185000;
+  const threeBrPrices = units
+    .filter((u) => u.type === "THREE_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
+    .map((u) => u.priceUsd!);
+  const twoBrPrice = twoBrPrices.length ? Math.min(...twoBrPrices) : 290000;
+  const threeBrPrice = threeBrPrices.length ? Math.min(...threeBrPrices) : 320000;
 
   return (
     <main>
@@ -142,8 +142,8 @@ export default async function BuyingPage() {
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {(
             [
-              ["1 Bedroom", oneBrPrice],
               ["2 Bedrooms", twoBrPrice],
+              ["3 Bedrooms", threeBrPrice],
             ] as [string, number][]
           ).map(([label, base]) => (
             <div key={label} className="card-flat p-5">

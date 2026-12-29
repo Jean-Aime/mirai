@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const roleSchema = z.enum(["SUPER_ADMIN", "SALES_MANAGER", "CONTENT_EDITOR", "VIEWER"]);
 export const unitStatusSchema = z.enum(["AVAILABLE", "RESERVED", "BOOKED", "SOLD", "UNAVAILABLE"]);
-export const unitTypeSchema = z.enum(["ONE_BR", "TWO_BR", "PENTHOUSE"]);
+export const unitTypeSchema = z.enum(["ONE_BR", "TWO_BR", "THREE_BR", "PENTHOUSE"]);
 export const crmStatusSchema = z.enum([
   "NEW",
   "CONTACTED",

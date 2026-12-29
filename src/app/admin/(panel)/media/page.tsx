@@ -38,7 +38,13 @@ export default async function MediaPage() {
       filmUrl={settings?.filmUrl ?? ""}
       default3DLighting={(settings?.default3DLighting as LightingPreset) ?? "day"}
       hotspots={((settings?.hotspots as unknown as Hotspot[]) ?? [])}
-      storageLabel={storageMode() === "s3" ? "S3-compatible object storage" : "Local disk (public/uploads)"}
+      storageLabel={
+        storageMode() === "vercel-blob"
+          ? "Vercel Blob"
+          : storageMode() === "s3"
+            ? "S3-compatible object storage"
+            : "Local disk (public/uploads)"
+      }
     />
   );
 }

@@ -1,6 +1,8 @@
 // Rate limiter. Uses Upstash Redis REST when UPSTASH_REDIS_REST_URL/TOKEN are
 // set, otherwise an in-memory sliding window (fine for a single local server).
 
+import { ApiError } from "./errors";
+
 export interface RateLimitResult {
   success: boolean;
   remaining: number;
@@ -54,9 +56,19 @@ async function upstashLimit(
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Upstash rate limit failed with ${res.status}`);
-  const data = (await res.json()) as { result: number | null }[];
-  const count = Number(data[0]?.result ?? 1);
-  const pttl = Number(data[2]?.result ?? windowMs);
+  const data = (await res.json()) as { result?: number | string | null; error?: string }[];
+  if (
+    !Array.isArray(data) ||
+    data.length < 3 ||
+    data.some((entry) => entry?.error || entry?.result === undefined || entry.result === null)
+  ) {
+    throw new Error("Upstash returned an incomplete or failed rate-limit pipeline.");
+  }
+  const count = Number(data[0]?.result);
+  const pttl = Number(data[2]?.result);
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isFinite(pttl) || pttl < 0) {
+    throw new Error("Upstash returned invalid rate-limit values.");
+  }
 
   if (count > limit) {
     return { success: false, remaining: 0, retryAfterSeconds: Math.max(1, Math.ceil(pttl / 1000)) };
@@ -67,12 +79,21 @@ async function upstashLimit(
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
-    try {
-      return await upstashLimit(url, token, key, limit, windowMs);
-    } catch (error) {
-      console.error("[rate-limit] Upstash unavailable; using in-memory fallback.", error);
+  if (!url || !token) {
+    if (process.env.NODE_ENV === "production") {
+      throw new ApiError(503, "Shared rate limiting is not configured. Set Upstash Redis before serving production traffic.");
     }
+    return memoryLimit(key, limit, windowMs);
+  }
+
+  try {
+    return await upstashLimit(url, token, key, limit, windowMs);
+  } catch (error) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("[rate-limit] Upstash unavailable; rejecting the rate-limited request.", error);
+      throw new ApiError(503, "Shared rate limiting is temporarily unavailable. Please try again shortly.");
+    }
+    console.error("[rate-limit] Upstash unavailable; using in-memory fallback in development.", error);
   }
   return memoryLimit(key, limit, windowMs);
 }

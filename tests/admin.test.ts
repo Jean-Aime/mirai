@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { updateResidence, deleteResidence } from "@/lib/services/residences";
@@ -9,14 +10,23 @@ import type { Actor } from "@/lib/types";
 // Integration tests against the local PostgreSQL database.
 // Run `npm run db:seed` first (the test resolves the four seeded role accounts).
 
-const TEST_UNIT_ID = "Z9";
+const TEST_UNIT_ID = `ZT${randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 let admin: Actor;
 let sales: Actor;
 let editor: Actor;
 let viewer: Actor;
-let startedAt: Date;
 let originalMilestones: { id: string; orderIndex: number; percentage: number; title: string; subtitle: string }[] = [];
 const createdGalleryIds: string[] = [];
+const createdAuditIds: string[] = [];
+
+function assertLocalTestDatabase() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL is required for admin integration tests.");
+  const hostname = new URL(databaseUrl).hostname.replace(/^\[|\]$/g, "");
+  if (!["localhost", "127.0.0.1", "::1"].includes(hostname)) {
+    throw new Error("Admin integration tests mutate data and may only run against a local PostgreSQL database.");
+  }
+}
 
 async function actorFor(email: string): Promise<Actor> {
   const user = await prisma.user.findUniqueOrThrow({
@@ -27,7 +37,7 @@ async function actorFor(email: string): Promise<Actor> {
 }
 
 beforeAll(async () => {
-  startedAt = new Date();
+  assertLocalTestDatabase();
   admin = await actorFor("admin@mirai.com");
   sales = await actorFor("sales@almasiresidence.com");
   editor = await actorFor("content@almasiresidence.com");
@@ -38,9 +48,8 @@ beforeAll(async () => {
     select: { id: true, orderIndex: true, percentage: true, title: true, subtitle: true },
   });
 
-  await prisma.residence.upsert({
-    where: { id: TEST_UNIT_ID },
-    create: {
+  await prisma.residence.create({
+    data: {
       id: TEST_UNIT_ID,
       type: "ONE_BR",
       bedrooms: 1,
@@ -53,18 +62,23 @@ beforeAll(async () => {
       viewLabel: "Test view",
       status: "UNAVAILABLE",
       priceUsd: null,
-      meshNodeName: "Unit_Z9",
+      meshNodeName: `Unit_${TEST_UNIT_ID}`,
       sortOrder: 999,
     },
-    update: { status: "UNAVAILABLE", priceUsd: null, meshNodeName: "Unit_Z9" },
   });
 });
 
 afterAll(async () => {
-  // Remove test audit rows and the test unit, then restore the original plan.
-  await prisma.auditLog.deleteMany({
-    where: { createdAt: { gte: startedAt }, actorId: { in: [admin.id, sales.id, editor.id, viewer.id] } },
-  });
+  // Remove only audit rows created for unique test entities, then restore the original plan.
+  await prisma.auditLog.deleteMany({ where: { entityType: "Residence", entityId: TEST_UNIT_ID } });
+  if (createdGalleryIds.length > 0) {
+    await prisma.auditLog.deleteMany({
+      where: { entityType: "GalleryItem", entityId: { in: createdGalleryIds } },
+    });
+  }
+  if (createdAuditIds.length > 0) {
+    await prisma.auditLog.deleteMany({ where: { id: { in: createdAuditIds } } });
+  }
   await prisma.residence.deleteMany({ where: { id: TEST_UNIT_ID } });
 
   for (const id of createdGalleryIds) {
@@ -95,7 +109,7 @@ describe("RBAC enforcement", () => {
       updateResidence(sales, TEST_UNIT_ID, { meshNodeName: "Hacked_Node" })
     ).rejects.toMatchObject({ status: 403 });
     const unchanged = await prisma.residence.findUniqueOrThrow({ where: { id: TEST_UNIT_ID } });
-    expect(unchanged.meshNodeName).toBe("Unit_Z9");
+    expect(unchanged.meshNodeName).toBe(`Unit_${TEST_UNIT_ID}`);
   });
 
   it("blocks SALES_MANAGER from saving the payment plan", async () => {
@@ -209,6 +223,13 @@ describe("Payment milestone total validation", () => {
       })),
     });
     expect(saved.reduce((acc, m) => acc + m.percentage, 0)).toBe(100);
+    const audit = await prisma.auditLog.findFirst({
+      where: { entityType: "PaymentMilestone", entityId: "plan", actorId: editor.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    expect(audit).not.toBeNull();
+    if (audit) createdAuditIds.push(audit.id);
   });
 });
 
@@ -273,6 +294,5 @@ describe("Gallery upload quality gate", () => {
     expect(log?.actorId).toBe(editor.id);
 
     await deleteGalleryItem(editor, created.id);
-    createdGalleryIds.pop();
   });
 });

@@ -1,7 +1,7 @@
-import { TwoFactorSetup } from "@/components/buyer/TwoFactorSetup";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "Account security" };
 
 export default function BuyerTwoFactorPage() {
-  return <TwoFactorSetup />;
+  redirect("/account");
 }

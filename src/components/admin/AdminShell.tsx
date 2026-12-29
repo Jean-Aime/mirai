@@ -42,7 +42,7 @@ function NavIcon({ name, className }: { name: string; className?: string }) {
 const NAV: { href: string; label: string; icon: string; permission: Permission }[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard", permission: "viewDashboard" },
   { href: "/admin/residences", label: "Residences", icon: "building", permission: "viewResidences" },
-  { href: "/admin/buyers", label: "Buyer requests", icon: "building", permission: "manageBuyerReservations" },
+  { href: "/admin/buyers", label: "Buyers & cases", icon: "building", permission: "manageBuyerReservations" },
   { href: "/admin/enquiries", label: "Enquiries", icon: "inbox", permission: "viewEnquiries" },
   { href: "/admin/media", label: "Media", icon: "image", permission: "viewMedia" },
   { href: "/admin/content", label: "Content", icon: "content", permission: "viewDashboard" },
@@ -52,7 +52,7 @@ const NAV: { href: string; label: string; icon: string; permission: Permission }
 const CRUMBS: Record<string, string> = {
   "/admin": "Dashboard",
   "/admin/residences": "Residences",
-  "/admin/buyers": "Buyer requests",
+  "/admin/buyers": "Buyers & cases",
   "/admin/enquiries": "Enquiries",
   "/admin/media": "Media",
   "/admin/content": "Content",
@@ -195,7 +195,7 @@ export function AdminShell({ actor, children }: { actor: Actor; children: ReactN
           </div>
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/admin/login" })}
+            onClick={() => signOut({ callbackUrl: "/account/login" })}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-white/10 px-3 py-2 text-xs font-medium text-[#B9C8D8] transition-colors hover:bg-white/5 hover:text-white"
           >
             <NavIcon name="logout" className="h-4 w-4" /> Sign out

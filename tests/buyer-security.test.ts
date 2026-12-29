@@ -6,8 +6,10 @@ import {
   encryptBuyerDocument,
   encryptTwoFactorSecret,
   createBuyerInvitationToken,
+  createBuyerEmailOtp,
   generateRecoveryCodes,
   hashBuyerInvitationToken,
+  hashBuyerEmailOtp,
   hashRecoveryCode,
   validateTotp,
 } from "@/lib/buyer-security";
@@ -63,5 +65,13 @@ describe("buyer account security helpers", () => {
     expect(hashBuyerInvitationToken(first)).toBe(hashBuyerInvitationToken(first));
     expect(hashBuyerInvitationToken(first)).not.toBe(first);
     expect(hashBuyerInvitationToken(first)).not.toBe(hashBuyerInvitationToken(second));
+  });
+
+  it("creates six-digit email codes and hashes them with buyer-specific HMACs", () => {
+    const code = createBuyerEmailOtp();
+    expect(code).toMatch(/^\d{6}$/);
+    expect(hashBuyerEmailOtp("buyer-1", code)).toBe(hashBuyerEmailOtp("buyer-1", code));
+    expect(hashBuyerEmailOtp("buyer-1", code)).not.toBe(code);
+    expect(hashBuyerEmailOtp("buyer-2", code)).not.toBe(hashBuyerEmailOtp("buyer-1", code));
   });
 });

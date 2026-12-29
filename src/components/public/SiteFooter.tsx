@@ -112,7 +112,7 @@ export function SiteFooter({
               <li><Link href="/privacy" className="transition-colors hover:text-white">Privacy policy</Link></li>
               <li><Link href="/terms" className="transition-colors hover:text-white">Terms of use</Link></li>
               {!frontendOnly && (
-                <li><Link href="/admin/login" className="transition-colors hover:text-white">Admin login</Link></li>
+                <li><Link href="/account/login" className="transition-colors hover:text-white">Sign in</Link></li>
               )}
             </ul>
           </div>

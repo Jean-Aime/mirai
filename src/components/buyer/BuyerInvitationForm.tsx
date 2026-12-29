@@ -92,7 +92,7 @@ export function BuyerInvitationForm({ enabled }: { enabled: boolean }) {
       <div className="mt-7 rounded-xl border border-[#136F48]/50 bg-[#136F48]/10 p-5">
         <p className="font-medium text-[#B6E3C9]">Your buyer access is ready.</p>
         <p className="mt-2 text-sm leading-6 text-[#C6D3E0]">
-          Sign in with your new password. You will be guided to enable two-factor authentication before opening the portal.
+          Sign in with your new password to continue to the buyer portal.
         </p>
         <Link href="/account/login" className="btn btn-gold mt-4 w-full">Continue to sign in</Link>
       </div>

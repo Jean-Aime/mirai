@@ -27,6 +27,7 @@ enum UnitStatus {
 enum UnitType {
   ONE_BR
   TWO_BR
+  THREE_BR
   PENTHOUSE
 }
 
@@ -64,6 +65,20 @@ enum GalleryCategory {
 }
 
 enum BuyerReservationStatus {
+  // Buyer portal case lifecycle
+  DRAFT
+  SUBMITTED
+  DOCUMENTS_REQUESTED
+  AWAITING_REVIEW
+  MORE_INFO_NEEDED
+  APPROVED_TO_PROCEED
+  RESERVATION_IN_PROGRESS
+  PAYMENT_EVIDENCE_SUBMITTED
+  PAYMENT_CONFIRMED
+  COMPLETE
+  REJECTED
+  CLOSED
+  // Legacy statuses kept for existing records
   REQUESTED
   UNDER_REVIEW
   AGREEMENT_READY
@@ -72,6 +87,24 @@ enum BuyerReservationStatus {
   PAYMENT_IN_PROGRESS
   COMPLETED
   CANCELLED
+}
+
+enum BuyerEmailTokenType {
+  VERIFY_EMAIL
+  PASSWORD_RESET
+}
+
+enum BuyerDocumentRequestStatus {
+  REQUESTED
+  SUBMITTED
+  APPROVED
+  NEEDS_ACTION
+  CANCELLED
+}
+
+enum BuyerNoteVisibility {
+  INTERNAL
+  BUYER
 }
 
 enum BuyerDocumentType {
@@ -96,29 +129,10 @@ enum BuyerPaymentStatus {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  email          String   @unique
-  name           String
-  role           Role     @default(VIEWER)
-  passwordHash   String
-  isActive       Boolean  @default(true)
-  sessionVersion Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  assignedEnquiries      Enquiry[]         @relation("AssignedEnquiries")
-  auditLogs              AuditLog[]
-  recordedBuyerPayments  BuyerPayment[]    @relation("BuyerPaymentRecorder")
-  reviewedBuyerDocuments BuyerDocument[]   @relation("BuyerDocumentReviewer")
-  buyerInvitations       BuyerInvitation[] @relation("BuyerInvitationCreator")
-}
-
-model BuyerAccount {
   id                       String   @id @default(cuid())
   email                    String   @unique
   name                     String
-  phone                    String?
-  country                  String?
+  role                     Role     @default(VIEWER)
   passwordHash             String
   isActive                 Boolean  @default(true)
   sessionVersion           Int      @default(0)
@@ -126,15 +140,49 @@ model BuyerAccount {
   twoFactorSecretEncrypted String?
   pendingTwoFactorSecret   String?
   lastTwoFactorStep        Int      @default(-1)
-  invitationId             String?  @unique
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
-  invitation    BuyerInvitation?    @relation(fields: [invitationId], references: [id], onDelete: Restrict)
-  reservations  BuyerReservation[]
-  documents     BuyerDocument[]
-  activity      BuyerActivity[]
-  recoveryCodes BuyerRecoveryCode[]
+  assignedEnquiries       Enquiry[]                @relation("AssignedEnquiries")
+  auditLogs               AuditLog[]
+  recordedBuyerPayments   BuyerPayment[]           @relation("BuyerPaymentRecorder")
+  verifiedBuyerPayments   BuyerPayment[]           @relation("BuyerPaymentVerifier")
+  reviewedBuyerDocuments  BuyerDocument[]          @relation("BuyerDocumentReviewer")
+  buyerInvitations        BuyerInvitation[]        @relation("BuyerInvitationCreator")
+  assignedBuyerCases      BuyerReservation[]       @relation("AssignedBuyerCases")
+  requestedBuyerDocuments BuyerDocumentRequest[]   @relation("BuyerDocumentRequestedBy")
+  buyerCaseNotes          BuyerCaseNote[]
+  buyerStatusChanges      BuyerCaseStatusHistory[]
+  recoveryCodes           StaffRecoveryCode[]
+}
+
+model BuyerAccount {
+  id                       String    @id @default(cuid())
+  email                    String    @unique
+  name                     String
+  phone                    String?
+  country                  String?
+  passwordHash             String
+  isActive                 Boolean   @default(true)
+  sessionVersion           Int       @default(0)
+  twoFactorEnabled         Boolean   @default(false)
+  twoFactorSecretEncrypted String?
+  pendingTwoFactorSecret   String?
+  lastTwoFactorStep        Int       @default(-1)
+  invitationId             String?   @unique
+  emailVerifiedAt          DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  invitation       BuyerInvitation?         @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  reservations     BuyerReservation[]
+  documents        BuyerDocument[]
+  documentRequests BuyerDocumentRequest[]
+  activity         BuyerActivity[]
+  recoveryCodes    BuyerRecoveryCode[]
+  emailTokens      BuyerEmailToken[]
+  caseNotes        BuyerCaseNote[]
+  statusChanges    BuyerCaseStatusHistory[]
 }
 
 model Residence {
@@ -299,28 +347,39 @@ model AuditLog {
 }
 
 model BuyerReservation {
-  id                 String                 @id @default(cuid())
-  buyerId            String
-  residenceId        String
-  sourceEnquiryId    String?                @unique
-  status             BuyerReservationStatus @default(REQUESTED)
-  priceUsd           Int
-  confirmedAmountUsd Int                    @default(0)
-  currency           String                 @default("USD")
-  requestedAt        DateTime               @default(now())
-  agreementSignedAt  DateTime?
-  cancelledAt        DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  id                     String                 @id @default(cuid())
+  buyerId                String
+  residenceId            String?
+  sourceEnquiryId        String?                @unique
+  status                 BuyerReservationStatus @default(DRAFT)
+  priceUsd               Int?
+  confirmedAmountUsd     Int                    @default(0)
+  currency               String                 @default("USD")
+  requestedAt            DateTime               @default(now())
+  submittedAt            DateTime?
+  agreementSignedAt      DateTime?
+  cancelledAt            DateTime?
+  assignedToId           String?
+  decisionReason         String?
+  nextStep               String?
+  paymentEvidenceEnabled Boolean                @default(false)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
-  buyer         BuyerAccount    @relation(fields: [buyerId], references: [id], onDelete: Restrict)
-  residence     Residence       @relation(fields: [residenceId], references: [id], onDelete: Restrict)
-  sourceEnquiry Enquiry?        @relation(fields: [sourceEnquiryId], references: [id], onDelete: SetNull)
-  payments      BuyerPayment[]
-  documents     BuyerDocument[]
+  buyer            BuyerAccount             @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  residence        Residence?               @relation(fields: [residenceId], references: [id], onDelete: Restrict)
+  assignedTo       User?                    @relation("AssignedBuyerCases", fields: [assignedToId], references: [id], onDelete: SetNull)
+  sourceEnquiry    Enquiry?                 @relation(fields: [sourceEnquiryId], references: [id], onDelete: SetNull)
+  payments         BuyerPayment[]
+  documents        BuyerDocument[]
+  notes            BuyerCaseNote[]
+  statusHistory    BuyerCaseStatusHistory[]
+  documentRequests BuyerDocumentRequest[]
 
   @@index([buyerId, createdAt])
   @@index([residenceId, status])
+  @@index([status, createdAt])
+  @@index([assignedToId])
 }
 
 model BuyerInvitation {
@@ -345,22 +404,32 @@ model BuyerInvitation {
 }
 
 model BuyerPayment {
-  id               String             @id @default(cuid())
-  reservationId    String
-  installment      Int?
-  label            String
-  amountUsd        Int
-  status           BuyerPaymentStatus @default(PENDING)
-  receiptReference String?
-  paidAt           DateTime?
-  recordedById     String?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                 String             @id @default(cuid())
+  reservationId      String
+  installment        Int?
+  label              String
+  amountUsd          Int
+  status             BuyerPaymentStatus @default(PENDING)
+  receiptReference   String?
+  paidAt             DateTime?
+  recordedById       String?
+  reportedAt         DateTime?
+  verifiedById       String?
+  verifiedAt         DateTime?
+  verifiedAmountUsd  Int?
+  reviewNote         String?
+  evidenceDocumentId String?            @unique
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
-  reservation BuyerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
-  recordedBy  User?            @relation("BuyerPaymentRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  reservation      BuyerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  recordedBy       User?            @relation("BuyerPaymentRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  verifiedBy       User?            @relation("BuyerPaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  evidenceDocument BuyerDocument?   @relation("BuyerPaymentEvidence", fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
 
   @@index([reservationId, createdAt])
+  @@index([verifiedById])
+  @@index([status])
 }
 
 model BuyerDocument {
@@ -376,15 +445,20 @@ model BuyerDocument {
   sizeBytes     Int?
   reviewedById  String?
   reviewedAt    DateTime?
+  requestId     String?
+  reviewNote    String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
-  buyer       BuyerAccount      @relation(fields: [buyerId], references: [id], onDelete: Restrict)
-  reservation BuyerReservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
-  reviewedBy  User?             @relation("BuyerDocumentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  buyer           BuyerAccount          @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  reservation     BuyerReservation?     @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  reviewedBy      User?                 @relation("BuyerDocumentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  request         BuyerDocumentRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  paymentEvidence BuyerPayment?         @relation("BuyerPaymentEvidence")
 
   @@index([buyerId, createdAt])
   @@index([reservationId])
+  @@index([requestId])
 }
 
 model BuyerActivity {
@@ -412,4 +486,106 @@ model BuyerRecoveryCode {
   buyer BuyerAccount @relation(fields: [buyerId], references: [id], onDelete: Restrict)
 
   @@index([buyerId, usedAt])
+}
+
+model StaffRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+model BuyerEmailToken {
+  id        String              @id @default(cuid())
+  buyerId   String
+  type      BuyerEmailTokenType
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  buyer BuyerAccount @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@index([buyerId, type])
+  @@index([expiresAt])
+}
+
+model BuyerDocumentRequirement {
+  id             String            @id @default(cuid())
+  key            String            @unique
+  type           BuyerDocumentType
+  title          String
+  reason         String
+  allowedFormats String[]
+  maxSizeMb      Int               @default(10)
+  isActive       Boolean           @default(true)
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  requests BuyerDocumentRequest[]
+}
+
+model BuyerDocumentRequest {
+  id             String                     @id @default(cuid())
+  reservationId  String
+  buyerId        String
+  requirementId  String?
+  documentType   BuyerDocumentType
+  title          String
+  reason         String
+  allowedFormats String[]
+  maxSizeMb      Int                        @default(10)
+  status         BuyerDocumentRequestStatus @default(REQUESTED)
+  staffNote      String?
+  requestedById  String?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  reservation BuyerReservation          @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  buyer       BuyerAccount              @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  requirement BuyerDocumentRequirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  requestedBy User?                     @relation("BuyerDocumentRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  documents   BuyerDocument[]
+
+  @@index([reservationId, createdAt])
+  @@index([buyerId, status])
+}
+
+model BuyerCaseNote {
+  id            String              @id @default(cuid())
+  reservationId String
+  authorUserId  String?
+  authorBuyerId String?
+  visibility    BuyerNoteVisibility @default(INTERNAL)
+  body          String
+  createdAt     DateTime            @default(now())
+
+  reservation BuyerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  authorUser  User?            @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorBuyer BuyerAccount?    @relation(fields: [authorBuyerId], references: [id], onDelete: SetNull)
+
+  @@index([reservationId, createdAt])
+}
+
+model BuyerCaseStatusHistory {
+  id               String                  @id @default(cuid())
+  reservationId    String
+  fromStatus       BuyerReservationStatus?
+  toStatus         BuyerReservationStatus
+  changedByUserId  String?
+  changedByBuyerId String?
+  reason           String?
+  createdAt        DateTime                @default(now())
+
+  reservation    BuyerReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  changedByUser  User?            @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+  changedByBuyer BuyerAccount?    @relation(fields: [changedByBuyerId], references: [id], onDelete: SetNull)
+
+  @@index([reservationId, createdAt])
 }

@@ -22,7 +22,7 @@ export function computeKpis(
   leads: LeadLike[],
   now: Date = new Date()
 ): DashboardKpis {
-  const availableByType: Record<UnitType, number> = { ONE_BR: 0, TWO_BR: 0, PENTHOUSE: 0 };
+  const availableByType: Record<UnitType, number> = { ONE_BR: 0, TWO_BR: 0, THREE_BR: 0, PENTHOUSE: 0 };
   let available = 0;
   let reserved = 0;
   let booked = 0;

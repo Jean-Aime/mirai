@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireBuyerActor, clientIpFromHeaders } from "@/lib/authz";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { ApiError } from "@/lib/errors";
 import { jsonError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    assertTrustedOrigin(request);
     const buyer = await requireBuyerActor();
     const { id } = await context.params;
     const result = await prisma.$transaction(async (transaction) => {
@@ -23,6 +25,15 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
         data: { status: "CANCELLED", cancelledAt: new Date() },
       });
       if (updated.count !== 1) throw new ApiError(409, "This request changed. Refresh and try again.");
+      await transaction.buyerCaseStatusHistory.create({
+        data: {
+          reservationId: id,
+          fromStatus: reservation.status,
+          toStatus: "CANCELLED",
+          changedByBuyerId: buyer.id,
+          reason: "Cancelled by buyer",
+        },
+      });
       await transaction.buyerActivity.create({
         data: {
           buyerId: buyer.id,

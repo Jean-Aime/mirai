@@ -25,15 +25,17 @@ export const STATUS_META: Record<UnitStatus, { label: string; color: string; tex
   UNAVAILABLE: { label: "Unavailable", color: "#4E1922", text: "#FFFFFF" },
 };
 
-export type UnitType = "ONE_BR" | "TWO_BR" | "PENTHOUSE";
+export type UnitType = "ONE_BR" | "TWO_BR" | "THREE_BR" | "PENTHOUSE";
 export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   ONE_BR: "1 Bedroom",
   TWO_BR: "2 Bedrooms",
+  THREE_BR: "3 Bedrooms",
   PENTHOUSE: "Penthouse",
 };
 export const UNIT_TYPE_SHORT: Record<UnitType, string> = {
   ONE_BR: "1BR",
   TWO_BR: "2BR",
+  THREE_BR: "3BR",
   PENTHOUSE: "PH",
 };
 

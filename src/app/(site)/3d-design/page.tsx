@@ -9,7 +9,7 @@ import { PublicMatrix } from "@/components/public/PublicMatrix";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { BuildingTour } from "@/components/public/tour/BuildingTour";
 import { formatUsd } from "@/lib/format";
-import { availableUnitOptions } from "@/lib/units";
+import { availableUnitOptions, publicResidenceUnits } from "@/lib/units";
 import { LIGHTING_PRESETS, type Hotspot, type LightingPreset } from "@/lib/types";
 import type { TourUnit } from "@/lib/tour";
 import { isFrontendOnly } from "@/lib/demo-mode";
@@ -41,11 +41,12 @@ function filmEmbed(url: string): string | null {
 }
 
 export default async function ThreeDDesignPage() {
-  const [settingsRaw, units, slides] = await Promise.all([
+  const [settingsRaw, inventory, slides] = await Promise.all([
     getSettings(),
     getResidences(),
     getTourSlides(),
   ]);
+  const units = publicResidenceUnits(inventory);
   const settings = settingsRaw!;
   const frontendOnly = isFrontendOnly();
   const hotspots = (settings.hotspots as unknown as Hotspot[]) ?? [];
@@ -180,7 +181,7 @@ export default async function ThreeDDesignPage() {
               The residence, floor by floor
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
-              A 2D view of the same 28 residences and the same status colours. Use it for a quick
+              A 2D view of the 20 residences and the same status colours. Use it for a quick
               comparison, or when 3D is unavailable.
             </p>
           </div>

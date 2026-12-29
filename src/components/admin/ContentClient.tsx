@@ -66,7 +66,7 @@ export function ContentClient({
   faqs: FaqDTO[];
   pois: PoiDTO[];
   amenities: AmenityDTO[];
-  fromPrices: { oneBr: number; twoBr: number };
+  fromPrices: { twoBr: number; threeBr: number };
   site: { address: string; siteLat: number; siteLng: number };
   buying: {
     handoverLabel: string;
@@ -628,8 +628,8 @@ export function ContentClient({
               <div className="mt-5 grid gap-4 md:grid-cols-2">
                 {(
                   [
-                    ["1 Bedroom", fromPrices.oneBr],
                     ["2 Bedrooms", fromPrices.twoBr],
+                    ["3 Bedrooms", fromPrices.threeBr],
                   ] as [string, number][]
                 ).map(([label, base]) => (
                   <div key={label} className="card-flat p-4">

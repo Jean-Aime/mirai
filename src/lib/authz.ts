@@ -21,7 +21,14 @@ export async function getSessionActor(): Promise<Actor | null> {
 
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, name: true, role: true, isActive: true, sessionVersion: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      isActive: true,
+      sessionVersion: true,
+    },
   });
   if (!user || !user.isActive) return null;
   if (user.sessionVersion !== session?.user?.sessionVersion) return null;
@@ -29,7 +36,7 @@ export async function getSessionActor(): Promise<Actor | null> {
   return { id: user.id, email: user.email, name: user.name, role: user.role };
 }
 
-/** For API route handlers: throw 401 when not signed in. */
+/** For API routes: require an active staff session. */
 export async function requireActor(): Promise<Actor> {
   const actor = await getSessionActor();
   if (!actor) throw new ApiError(401, "Unauthorized");
@@ -42,8 +49,7 @@ export interface BuyerActor {
   name: string;
   phone: string | null;
   country: string | null;
-  twoFactorEnabled: boolean;
-  twoFactorVerified: boolean;
+  emailVerified: boolean;
 }
 
 export async function getBuyerSessionActor(): Promise<BuyerActor | null> {
@@ -60,7 +66,7 @@ export async function getBuyerSessionActor(): Promise<BuyerActor | null> {
       country: true,
       isActive: true,
       sessionVersion: true,
-      twoFactorEnabled: true,
+      emailVerifiedAt: true,
     },
   });
   if (!buyer?.isActive || buyer.sessionVersion !== session.user.sessionVersion) return null;
@@ -71,16 +77,15 @@ export async function getBuyerSessionActor(): Promise<BuyerActor | null> {
     name: buyer.name,
     phone: buyer.phone,
     country: buyer.country,
-    twoFactorEnabled: buyer.twoFactorEnabled,
-    twoFactorVerified: session.user.twoFactorVerified,
+    emailVerified: Boolean(buyer.emailVerifiedAt),
   };
 }
 
-export async function requireBuyerActor(options: { allowUnverifiedTwoFactor?: boolean } = {}): Promise<BuyerActor> {
+export async function requireBuyerActor(): Promise<BuyerActor> {
   const actor = await getBuyerSessionActor();
   if (!actor) throw new ApiError(401, "Buyer sign-in required");
-  if (!options.allowUnverifiedTwoFactor && (!actor.twoFactorEnabled || !actor.twoFactorVerified)) {
-    throw new ApiError(403, "Complete two-factor authentication setup before using the buyer portal");
+  if (!actor.emailVerified) {
+    throw new ApiError(403, "Verify your email address before using the buyer portal.");
   }
   return actor;
 }

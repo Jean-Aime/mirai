@@ -2,11 +2,23 @@
 // Usage: npm run start  (or npm run dev) in one terminal, then `node scripts/smoke.mjs`.
 import "dotenv/config";
 import sharp from "sharp";
+import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 
-const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:3000";
+const BASE = process.env.SMOKE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.SEED_PASSWORD;
 const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD || PASSWORD;
+const smokeRunId = randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
+const smokeUnitId = `SM${smokeRunId}`;
+const smokeEmail = `smoke.${randomUUID()}@example.test`;
+let smokeUnitCreated = false;
+const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+if (!process.env.DATABASE_URL || !localHosts.has(new URL(process.env.DATABASE_URL).hostname.replace(/^\[|\]$/g, ""))) {
+  throw new Error("The smoke test mutates data and may only run against a local PostgreSQL database.");
+}
+if (!localHosts.has(new URL(BASE).hostname.replace(/^\[|\]$/g, ""))) {
+  throw new Error("The smoke test may only run against a server on this computer.");
+}
 if (!PASSWORD) throw new Error("Set SEED_PASSWORD in .env before running the smoke test.");
 if (!ADMIN_PASSWORD) throw new Error("Set ADMIN_SEED_PASSWORD or SEED_PASSWORD in .env before running the smoke test.");
 const prisma = new PrismaClient();
@@ -74,27 +86,48 @@ async function login(email, password = PASSWORD) {
 
 async function main() {
   // Wait for the server.
+  let serverReady = false;
   for (let i = 0; i < 40; i++) {
     try {
       const res = await fetch(`${BASE}/`);
-      if (res.ok) break;
+      if (res.ok) {
+        serverReady = true;
+        break;
+      }
     } catch {
-      // not ready yet
+      // Keep waiting while the server starts.
     }
     await new Promise((r) => setTimeout(r, 500));
   }
+  if (!serverReady) throw new Error(`The server did not become ready at ${BASE}.`);
 
-  // Clean leftovers from earlier runs.
-  await prisma.enquiry.deleteMany({ where: { email: "smoke.test@example.com" } });
-  const c1 = await prisma.residence.findUnique({ where: { id: "C1" } });
-  if (!c1) throw new Error("C1 missing — run npm run db:seed first.");
+  const baselineAvailable = await prisma.residence.count({ where: { status: "AVAILABLE" } });
+  await prisma.residence.create({
+    data: {
+      id: smokeUnitId,
+      type: "ONE_BR",
+      bedrooms: 1,
+      bathrooms: 1,
+      areaSqm: 60,
+      floor: 1,
+      floorLabel: "Smoke test",
+      columnSlot: "SM",
+      aspect: "Test",
+      viewLabel: "Smoke test view",
+      status: "UNAVAILABLE",
+      priceUsd: null,
+      meshNodeName: `Smoke_${smokeRunId}`,
+      sortOrder: 9999,
+    },
+  });
+  smokeUnitCreated = true;
 
   // ---------------------------------------------------------------- anonymous
   const anon = new Session();
   const home = await anon.fetch("/");
   const homeHtml = clean(await home.text());
   check("GET / → 200", home.status === 200);
-  check("Home shows hero + live KPI", homeHtml.includes("Elevated living") && homeHtml.includes("12 / 28"));
+  check("Home shows hero + live KPI", homeHtml.includes("Elevated living") && homeHtml.includes("12 / 20"));
 
   for (const path of ["/residences", "/buying", "/location", "/amenities", "/gallery", "/3d-design", "/enquire", "/privacy", "/terms"]) {
     const res = await anon.fetch(path);
@@ -145,7 +178,7 @@ async function main() {
   );
 
   // Invariant: Available needs price ≥ 50,000
-  const badPrice = await admin.session.fetch("/api/admin/residences/C1", {
+  const badPrice = await admin.session.fetch(`/api/admin/residences/${smokeUnitId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "AVAILABLE", priceUsd: null }),
@@ -158,22 +191,35 @@ async function main() {
   );
 
   // Status change → audit + public revalidation
-  const book = await admin.session.fetch("/api/admin/residences/C1", {
+  const available = await admin.session.fetch(`/api/admin/residences/${smokeUnitId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "AVAILABLE", priceUsd: 105000 }),
+  });
+  const availableBody = await available.json();
+  check(
+    "PATCH smoke residence → AVAILABLE returns unit + fresh KPIs",
+    available.status === 200 &&
+      availableBody.unit?.status === "AVAILABLE" &&
+      availableBody.kpis?.available === baselineAvailable + 1,
+    `available=${availableBody.kpis?.available}`
+  );
+  const booked = await admin.session.fetch(`/api/admin/residences/${smokeUnitId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "BOOKED" }),
   });
-  const bookBody = await book.json();
+  const bookedBody = await booked.json();
   check(
-    "PATCH C1 → BOOKED returns unit + fresh KPIs",
-    book.status === 200 && bookBody.unit?.status === "BOOKED" && bookBody.kpis?.available === 11,
-    `available=${bookBody.kpis?.available}`
+    "PATCH smoke residence → BOOKED updates availability KPI",
+    booked.status === 200 && bookedBody.unit?.status === "BOOKED" && bookedBody.kpis?.available === baselineAvailable,
+    `available=${bookedBody.kpis?.available}`
   );
   const homeAfterBook = clean(await (await anon.fetch("/")).text());
-  check("Public home reflects new count immediately (11 / 28)", homeAfterBook.includes("11 / 28"));
+  check("Public home keeps the 20-home schedule (test unit stays private)", homeAfterBook.includes("12 / 20"));
 
   const audit = await prisma.auditLog.findFirst({
-    where: { entityType: "Residence", entityId: "C1", action: "UPDATE" },
+    where: { entityType: "Residence", entityId: smokeUnitId, action: "UPDATE" },
     orderBy: { createdAt: "desc" },
   });
   check(
@@ -181,18 +227,15 @@ async function main() {
     !!audit && audit.actorRole === "SUPER_ADMIN" && audit.beforeJson?.status === "AVAILABLE" && audit.afterJson?.status === "BOOKED"
   );
 
-  const revert = await admin.session.fetch("/api/admin/residences/C1", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "AVAILABLE" }),
-  });
-  const homeAfterRevert = clean(await (await anon.fetch("/")).text());
-  check("Reverting C1 → AVAILABLE restores public count (12 / 28)", revert.status === 200 && homeAfterRevert.includes("12 / 28"));
+  const deleted = await admin.session.fetch(`/api/admin/residences/${smokeUnitId}`, { method: "DELETE" });
+  check("DELETE smoke residence succeeds", deleted.status === 200 && !(await prisma.residence.findUnique({ where: { id: smokeUnitId } })));
+  const homeAfterDelete = clean(await (await anon.fetch("/")).text());
+  check("Public home remains at 12 / 20 after test cleanup", homeAfterDelete.includes("12 / 20"));
 
   // ---------------------------------------------------------------- viewer
   const viewer = await login("viewer@almasiresidence.com");
   check("VIEWER sign-in succeeds", viewer.hasSession);
-  const viewerPatch = await viewer.session.fetch("/api/admin/residences/C1", {
+  const viewerPatch = await viewer.session.fetch(`/api/admin/residences/${smokeUnitId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ priceUsd: 199000 }),
@@ -207,7 +250,7 @@ async function main() {
   // ---------------------------------------------------------------- content editor
   const editor = await login("content@almasiresidence.com");
   check("CONTENT_EDITOR sign-in succeeds", editor.hasSession);
-  const editorPatch = await editor.session.fetch("/api/admin/residences/C1", {
+  const editorPatch = await editor.session.fetch(`/api/admin/residences/${smokeUnitId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ priceUsd: 199000 }),
@@ -262,7 +305,7 @@ async function main() {
     body: JSON.stringify({
       intent: "VIEWING",
       fullName: "Smoke Test Buyer",
-      email: "smoke.test@example.com",
+      email: smokeEmail,
       phone: "+250 788 000 111",
       unitId: "C1",
       preferredDate: preferred,
@@ -276,7 +319,7 @@ async function main() {
   check("POST /api/enquire → 201", enqRes.status === 201 && !!enqBody.id);
   const leadsHtml = clean(await (await admin.session.fetch("/admin/enquiries")).text());
   check("New enquiry appears in admin CRM", leadsHtml.includes("Smoke Test Buyer"));
-  const row = await prisma.enquiry.findFirst({ where: { email: "smoke.test@example.com" } });
+  const row = await prisma.enquiry.findFirst({ where: { email: smokeEmail } });
   check("Enquiry stored with linked unit and source path", row?.unitId === "C1" && row?.sourcePath === "/enquire" && row?.crmStatus === "NEW");
 
   // Login as the sales manager and confirm viewing via the API
@@ -315,8 +358,15 @@ main()
   .finally(async () => {
     // Restore seed state and remove smoke-test data.
     try {
-      await prisma.residence.update({ where: { id: "C1" }, data: { status: "AVAILABLE", reservationExpiresAt: null, linkedEnquiryId: null } });
-      await prisma.enquiry.deleteMany({ where: { email: "smoke.test@example.com" } });
+      if (smokeUnitCreated) {
+        await prisma.auditLog.deleteMany({ where: { entityType: "Residence", entityId: smokeUnitId } });
+        await prisma.residence.deleteMany({ where: { id: smokeUnitId } });
+      }
+      const smokeEnquiry = await prisma.enquiry.findFirst({ where: { email: smokeEmail }, select: { id: true } });
+      if (smokeEnquiry) {
+        await prisma.auditLog.deleteMany({ where: { entityType: "Enquiry", entityId: smokeEnquiry.id } });
+        await prisma.enquiry.delete({ where: { id: smokeEnquiry.id } });
+      }
     } catch (error) {
       console.error("Cleanup warning:", error);
     }

@@ -10,7 +10,7 @@ declare module "next-auth" {
       role: Role;
       sessionVersion: number;
       accountType: AccountType;
-      twoFactorVerified: boolean;
+      buyerEmailVerified: boolean;
     } & DefaultSession["user"];
   }
 
@@ -18,7 +18,7 @@ declare module "next-auth" {
     role?: Role;
     sessionVersion?: number;
     accountType?: AccountType;
-    twoFactorVerified?: boolean;
+    buyerEmailVerified?: boolean;
   }
 }
 
@@ -27,6 +27,6 @@ declare module "next-auth/jwt" {
     role?: Role;
     sessionVersion?: number;
     accountType?: AccountType;
-    twoFactorVerified?: boolean;
+    buyerEmailVerified?: boolean;
   }
 }

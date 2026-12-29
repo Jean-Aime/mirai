@@ -290,8 +290,7 @@ export function BuildingTour({ units, hotspots, defaultLighting, frontendOnly }:
               </div>
               <div className="mt-2 text-xs leading-relaxed text-[#B9C8D8]">
                 {preview.priceUsd !== null ? formatUsd(preview.priceUsd) : "Price on request"} ·{" "}
-                {preview.bedrooms} bed · {preview.bathrooms} bath · {preview.areaSqm} m² ·{" "}
-                {preview.aspect} aspect · {preview.viewLabel}
+                {preview.bedrooms} bedrooms · {preview.aspect} aspect · {preview.viewLabel}
               </div>
             </div>
             <Link

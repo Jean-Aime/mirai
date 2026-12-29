@@ -1,9 +1,13 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { del as deleteBlob, put as putBlob } from "@vercel/blob";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-// Storage adapter: S3-compatible object storage (Cloudflare R2 / AWS S3) when
-// env vars are present, otherwise local disk under public/uploads.
+// Prefer Vercel Blob, then S3-compatible storage, with local disk for development.
+
+function vercelBlobToken(): string | null {
+  return process.env.VERCEL_BLOB_PUBLIC_READ_WRITE_TOKEN || null;
+}
 
 function s3Config() {
   const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL, S3_REGION } =
@@ -21,11 +25,23 @@ function s3Config() {
   };
 }
 
-export function storageMode(): "s3" | "local" {
+export function storageMode(): "vercel-blob" | "s3" | "local" {
+  if (vercelBlobToken()) return "vercel-blob";
   return s3Config() ? "s3" : "local";
 }
 
 export async function storeObject(key: string, body: Buffer, contentType: string): Promise<string> {
+  const blobToken = vercelBlobToken();
+  if (blobToken) {
+    const blob = await putBlob(key, body, {
+      access: "public",
+      token: blobToken,
+      contentType,
+      cacheControlMaxAge: 31_536_000,
+    });
+    return blob.url;
+  }
+
   const config = s3Config();
   if (config) {
     const client = new S3Client({
@@ -56,6 +72,12 @@ export async function storeObject(key: string, body: Buffer, contentType: string
 export async function deleteObjectByUrl(url: string | null | undefined): Promise<void> {
   if (!url) return;
   try {
+    const blobToken = vercelBlobToken();
+    if (blobToken && url.includes(".public.blob.vercel-storage.com/")) {
+      await deleteBlob(url, { token: blobToken });
+      return;
+    }
+
     if (url.startsWith("/uploads/")) {
       const relative = url.replace(/^\/uploads\//, "").split("?")[0];
       const filePath = path.join(process.cwd(), "public", "uploads", relative);

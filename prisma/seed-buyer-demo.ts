@@ -42,8 +42,10 @@ async function main() {
       email: DEMO_EMAIL,
       name: "MIRAI Demo Buyer",
       passwordHash,
+      // Local development fixture only; never seed this account in production.
+      emailVerifiedAt: new Date(),
     },
-    update: {},
+    update: { emailVerifiedAt: new Date() },
     select: { id: true },
   });
 

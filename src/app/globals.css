@@ -39,6 +39,19 @@ body {
   border-radius: 8px;
 }
 
+.portal-nav-scroll {
+  scrollbar-width: none;
+}
+.portal-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.buyer-portal .display {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
 @layer components {
   .card {
     background: #0f1e2e;

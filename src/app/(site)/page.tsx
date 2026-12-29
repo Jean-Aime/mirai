@@ -15,6 +15,7 @@ import { AmenityBento } from "@/components/public/AmenityBento";
 import { PublicMatrix } from "@/components/public/PublicMatrix";
 import { UNIT_TYPE_LABELS, UNIT_TYPE_SHORT, type UnitType } from "@/lib/types";
 import { isFrontendOnly } from "@/lib/demo-mode";
+import { publicResidenceUnits } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ function Stat({ value, label, hint }: { value: string; label: string; hint?: str
 
 export default async function HomePage() {
   const frontendOnly = isFrontendOnly();
-  const [settingsRaw, units, amenities, milestones, pois, slides] = await Promise.all([
+  const [settingsRaw, inventory, amenities, milestones, pois, slides] = await Promise.all([
     getSettings(),
     getResidences(),
     getAmenities(),
@@ -39,6 +40,7 @@ export default async function HomePage() {
     getTourSlides(),
   ]);
   const settings = settingsRaw!;
+  const units = publicResidenceUnits(inventory);
   const kpis = computeKpis(units, []);
 
   const available = units.filter((u) => u.status === "AVAILABLE");
@@ -46,7 +48,7 @@ export default async function HomePage() {
   const fromPrice = prices.length ? Math.min(...prices) : null;
 
   const picks: typeof available = [];
-  for (const type of ["ONE_BR", "TWO_BR", "PENTHOUSE"] as UnitType[]) {
+  for (const type of ["TWO_BR", "THREE_BR", "PENTHOUSE"] as UnitType[]) {
     const match = available.find((u) => u.type === type);
     if (match) picks.push(match);
   }
@@ -57,17 +59,17 @@ export default async function HomePage() {
   const featured = picks.slice(0, 3);
 
   const nearest = [...pois].sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, 4);
-  const oneBrPrice = (() => {
-    const list = units
-      .filter((u) => u.type === "ONE_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
-      .map((u) => u.priceUsd!);
-    return list.length ? Math.min(...list) : 105000;
-  })();
   const twoBrPrice = (() => {
     const list = units
       .filter((u) => u.type === "TWO_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
       .map((u) => u.priceUsd!);
-    return list.length ? Math.min(...list) : 185000;
+    return list.length ? Math.min(...list) : 290000;
+  })();
+  const threeBrPrice = (() => {
+    const list = units
+      .filter((u) => u.type === "THREE_BR" && u.status === "AVAILABLE" && u.priceUsd !== null)
+      .map((u) => u.priceUsd!);
+    return list.length ? Math.min(...list) : 320000;
   })();
   const firstMilestone = milestones[0];
   const tourPreview = slides.slice(0, 3);
@@ -75,7 +77,7 @@ export default async function HomePage() {
   return (
     <main>
       {/* Hero */}
-      <section className="relative flex min-h-[90vh] items-end overflow-hidden">
+      <section className="relative flex min-h-screen items-start overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero-section.jpeg"
@@ -85,7 +87,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1622] via-[#0A1622]/55 to-[#0A1622]/20" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0A1622]/85 via-[#0A1622]/20 to-transparent" />
 
-        <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 pt-36 sm:pb-28">
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-10 pt-32 sm:pb-12 sm:pt-36">
           <div className="fade-up eyebrow">Kimihurura · Kigali · Rwanda</div>
           <h1 className="fade-up-2 display mt-4 max-w-3xl text-[46px] leading-[1.02] text-white sm:text-[76px]">
             Elevated living,
@@ -93,7 +95,7 @@ export default async function HomePage() {
             <span className="text-[#E7D3A8]">above Kigali.</span>
           </h1>
           <p className="fade-up-3 mt-6 max-w-xl text-base leading-relaxed text-[#C9D6E4] sm:text-lg">
-            Twenty-eight one, two and three-bedroom residences and penthouses in the heart of
+            Eighteen two- and three-bedroom residences and two penthouses in the heart of
             Kimihurura. Panoramic views, hotel-style amenities and a clear 30/30/30/10 payment plan.
           </p>
           <div className="fade-up-3 mt-8 flex flex-wrap gap-3">
@@ -104,28 +106,24 @@ export default async function HomePage() {
               Arrange a private viewing
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* Stats band */}
-      <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-5">
-        <div className="card grid gap-7 p-6 shadow-2xl sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
-          <Stat
-            value={`${kpis.available} / ${kpis.total}`}
-            label="Available now"
-            hint={`${kpis.availableByType.ONE_BR} × 1BR · ${kpis.availableByType.TWO_BR} × 2BR · ${kpis.availableByType.PENTHOUSE} × PH`}
-          />
-          <Stat
-            value={fromPrice !== null ? formatUsdCompact(fromPrice) : "—"}
-            label="Starting price"
-            hint={fromPrice !== null ? formatUsd(fromPrice) : undefined}
-          />
-          <Stat value={settings.handoverLabel} label="Planned handover" hint="Own your address in Kimihurura" />
-          <Stat
-            value={nearest[0] ? formatDistance(nearest[0].distanceMeters) : "—"}
-            label="To the nearest café"
-            hint={nearest[0]?.name}
-          />
+          <div className="card mt-10 grid gap-7 bg-[#0A1622]/85 p-6 shadow-2xl backdrop-blur-md sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
+            <Stat
+              value={`${kpis.available} / ${kpis.total}`}
+              label="Available now"
+              hint={`${kpis.availableByType.TWO_BR} × 2BR · ${kpis.availableByType.THREE_BR} × 3BR · ${kpis.availableByType.PENTHOUSE} × PH`}
+            />
+            <Stat
+              value={fromPrice !== null ? formatUsdCompact(fromPrice) : "—"}
+              label="Starting price"
+              hint={fromPrice !== null ? formatUsd(fromPrice) : undefined}
+            />
+            <Stat value={settings.handoverLabel} label="Planned handover" hint="Own your address in Kimihurura" />
+            <Stat
+              value={nearest[0] ? formatDistance(nearest[0].distanceMeters) : "—"}
+              label="To the nearest café"
+              hint={nearest[0]?.name}
+            />
+          </div>
         </div>
       </section>
 
@@ -145,16 +143,18 @@ export default async function HomePage() {
               light, privacy and views over the hills of Kigali.
             </p>
             <p>
-              Twelve one-bedroom homes, fourteen two-bedroom homes and two penthouses share
-              landscaped gardens, a pool, a fitness studio and a staffed arrival lounge. Prices start
-              at {fromPrice !== null ? formatUsd(fromPrice) : "$105,000"}.
+              Eighteen two- and three-bedroom homes and two penthouses share landscaped gardens, a
+              pool, a fitness studio and a staffed arrival lounge. Prices start at{" "}
+              {fromPrice !== null ? formatUsd(fromPrice) : "$290,000"}.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
-              {(Object.keys(UNIT_TYPE_LABELS) as UnitType[]).map((type) => (
+              {(Object.keys(UNIT_TYPE_LABELS) as UnitType[])
+                .filter((type) => units.some((unit) => unit.type === type))
+                .map((type) => (
                 <span key={type} className="chip">
                   {UNIT_TYPE_SHORT[type]} · {UNIT_TYPE_LABELS[type]}
                 </span>
-              ))}
+                ))}
             </div>
           </div>
         </div>
@@ -236,7 +236,7 @@ export default async function HomePage() {
               <h2 className="display mt-3 text-4xl text-white sm:text-5xl">Available residences</h2>
             </div>
             <Link href="/residences" className="btn btn-ghost btn-sm">
-              View all 28 residences →
+              View all 20 residences →
             </Link>
           </div>
 
@@ -267,8 +267,7 @@ export default async function HomePage() {
                         {UNIT_TYPE_LABELS[unit.type]}
                       </h3>
                       <div className="mt-1 text-xs text-[#8CA3BA]">
-                        {unit.bedrooms} bed · {unit.bathrooms} bath · {unit.areaSqm} m² ·{" "}
-                        {unit.viewLabel}
+                        {unit.bedrooms} bedrooms · {unit.floorLabel} · {unit.viewLabel}
                       </div>
                     </div>
                   </div>
@@ -372,13 +371,13 @@ export default async function HomePage() {
           </div>
           {firstMilestone && (
             <p className="mt-5 text-sm text-[#9FB3C8]">
-              Example: a 1-bedroom from {formatUsd(oneBrPrice)} reserves with{" "}
-              <span className="font-semibold text-white">
-                {formatUsd(Math.round((oneBrPrice * firstMilestone.percentage) / 100))}
-              </span>
-              . A 2-bedroom from {formatUsd(twoBrPrice)} reserves with{" "}
+              Example: a 2-bedroom from {formatUsd(twoBrPrice)} reserves with{" "}
               <span className="font-semibold text-white">
                 {formatUsd(Math.round((twoBrPrice * firstMilestone.percentage) / 100))}
+              </span>
+              . A 3-bedroom from {formatUsd(threeBrPrice)} reserves with{" "}
+              <span className="font-semibold text-white">
+                {formatUsd(Math.round((threeBrPrice * firstMilestone.percentage) / 100))}
               </span>
               .
             </p>

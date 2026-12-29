@@ -261,8 +261,7 @@ Questions about these terms: sales@almasiresidence.com.`;
   console.log("  ✓ site settings");
 
   // -------------------------------------------------------------------------
-  // 28-residence canonical inventory: 12 × 1BR, 14 × 2BR, 2 × Penthouse
-  // Status mix: 12 Available, 4 Booked, 2 Sold, 0 Reserved, 10 Unavailable.
+  // Current inventory: 18 apartments across floors 1-6 and 2 penthouses.
   // -------------------------------------------------------------------------
   interface UnitSeed {
     id: string;
@@ -283,140 +282,68 @@ Questions about these terms: sales@almasiresidence.com.`;
   }
 
   const units: UnitSeed[] = [];
-  const slotOf: Record<string, string> = { A: "West wing", B: "West wing", C: "East wing", D: "East wing" };
-  const aspectOf: Record<string, string> = { A: "North-East", B: "North-West", C: "South-East", D: "South-West" };
+  const floorPlan = {
+    1: { type: "TWO_BR" as const, bedrooms: 2, priceUsd: 250000, status: "BOOKED" as const },
+    2: { type: "TWO_BR" as const, bedrooms: 2, priceUsd: 280000, status: "BOOKED" as const },
+    3: { type: "TWO_BR" as const, bedrooms: 2, priceUsd: 290000, status: "AVAILABLE" as const },
+    4: { type: "TWO_BR" as const, bedrooms: 2, priceUsd: 290000, status: "AVAILABLE" as const },
+    5: { type: "THREE_BR" as const, bedrooms: 3, priceUsd: 320000, status: "AVAILABLE" as const },
+    6: { type: "THREE_BR" as const, bedrooms: 3, priceUsd: 350000, status: "AVAILABLE" as const },
+  };
+  const views: Record<string, string> = {
+    A: "Kigali hills",
+    B: "City skyline",
+    C: "Kigali hills & gardens",
+  };
+  const aspects: Record<string, string> = {
+    A: "North-East",
+    B: "North-West",
+    C: "South-East",
+  };
 
-  // Column A — 1 bedroom, floors 1-6, all available ($105,000+)
-  for (let n = 1; n <= 6; n++) {
-    units.push({
-      id: `A${n}`,
-      type: "ONE_BR",
-      bedrooms: 1,
-      bathrooms: 1,
-      areaSqm: 68,
-      floor: n,
-      floorLabel: `Floor ${n}`,
-      columnSlot: "A",
-      aspect: aspectOf.A,
-      viewLabel: "Kigali hills",
-      status: "AVAILABLE",
-      priceUsd: 105000 + (n - 1) * 2500,
-      meshNodeName: `Unit_A${n}`,
-      thumbnailUrl: images.living.url,
-    });
+  for (let floor = 1; floor <= 6; floor += 1) {
+    const plan = floorPlan[floor as keyof typeof floorPlan];
+    for (const columnSlot of ["A", "B", "C"]) {
+      const id = `${columnSlot}${floor}`;
+      units.push({
+        id,
+        type: plan.type,
+        bedrooms: plan.bedrooms,
+        bathrooms: columnSlot === "C" ? 2 : 1,
+        areaSqm: columnSlot === "A" ? 68 : columnSlot === "B" ? 72 : 112,
+        floor,
+        floorLabel: `Floor ${floor}`,
+        columnSlot,
+        aspect: aspects[columnSlot],
+        viewLabel: views[columnSlot],
+        status: plan.status,
+        priceUsd: plan.priceUsd,
+        meshNodeName: `Unit_${id}`,
+        thumbnailUrl: plan.bedrooms === 3 ? images.terrace.url : images.living.url,
+      });
+    }
   }
 
-  // Column B — 1 bedroom, floors 1-6 (2 booked, 1 sold, 3 unavailable)
-  const bStatuses: { status: UnitStatus; price: number | null; note?: string }[] = [
-    { status: "BOOKED", price: 109000, note: "Buyer financing approved — awaiting structure milestone." },
-    { status: "BOOKED", price: 111500 },
-    { status: "SOLD", price: 114000, note: "Sold. Handover pack prepared." },
-    { status: "UNAVAILABLE", price: null, note: "Retained as a show residence." },
-    { status: "UNAVAILABLE", price: null },
-    { status: "UNAVAILABLE", price: null },
-  ];
-  for (let n = 1; n <= 6; n++) {
-    const meta = bStatuses[n - 1];
+  for (const [index, id] of ["PH A", "PH B"].entries()) {
     units.push({
-      id: `B${n}`,
-      type: "ONE_BR",
-      bedrooms: 1,
-      bathrooms: 1,
-      areaSqm: 72,
-      floor: n,
-      floorLabel: `Floor ${n}`,
-      columnSlot: "B",
-      aspect: aspectOf.B,
-      viewLabel: "City skyline",
-      status: meta.status,
-      priceUsd: meta.price,
-      meshNodeName: `Unit_B${n}`,
-      thumbnailUrl: images.living.url,
-      internalNotes: meta.note,
-    });
-  }
-
-  // Column C — 2 bedrooms, floors 1-7 (6 available $185,000+, 1 unavailable)
-  for (let n = 1; n <= 7; n++) {
-    const available = n <= 6;
-    units.push({
-      id: `C${n}`,
-      type: "TWO_BR",
-      bedrooms: 2,
-      bathrooms: 2,
-      areaSqm: 112,
-      floor: n,
-      floorLabel: `Floor ${n}`,
-      columnSlot: "C",
-      aspect: aspectOf.C,
-      viewLabel: "Kigali hills & gardens",
-      status: available ? "AVAILABLE" : "UNAVAILABLE",
-      priceUsd: available ? 185000 + (n - 1) * 3000 : null,
-      meshNodeName: `Unit_C${n}`,
-      thumbnailUrl: images.kitchen.url,
-    });
-  }
-
-  // Column D — 2 bedrooms, floors 1-7 (1 booked, 6 unavailable)
-  for (let n = 1; n <= 7; n++) {
-    const booked = n === 1;
-    units.push({
-      id: `D${n}`,
-      type: "TWO_BR",
-      bedrooms: 2,
-      bathrooms: 2,
-      areaSqm: 118,
-      floor: n,
-      floorLabel: `Floor ${n}`,
-      columnSlot: "D",
-      aspect: aspectOf.D,
-      viewLabel: "City & hills",
-      status: booked ? "BOOKED" : "UNAVAILABLE",
-      priceUsd: booked ? 192000 : null,
-      meshNodeName: `Unit_D${n}`,
-      thumbnailUrl: images.kitchen.url,
-      internalNotes: booked ? "Reservation linked to the Ingabire family." : undefined,
-    });
-  }
-
-  // Penthouses — floor 8
-  units.push(
-    {
-      id: "PH A",
+      id,
       type: "PENTHOUSE",
-      bedrooms: 3,
+      bedrooms: 5,
       bathrooms: 3,
-      areaSqm: 210,
-      floor: 8,
-      floorLabel: "Penthouse Level",
-      columnSlot: "A",
+      areaSqm: index === 0 ? 210 : 230,
+      floor: 7,
+      floorLabel: "Floor 7 · Penthouse",
+      columnSlot: index === 0 ? "A" : "B",
       aspect: "Panoramic",
       viewLabel: "Panoramic city & hills",
       status: "BOOKED",
-      priceUsd: 420000,
-      meshNodeName: "Unit_PHA",
+      priceUsd: null,
+      meshNodeName: `Unit_${id.replace(/[^A-Za-z0-9]/g, "")}`,
       thumbnailUrl: images.terrace.url,
-      internalNotes: "Reservation deposit received — contract signature pending.",
-    },
-    {
-      id: "PH B",
-      type: "PENTHOUSE",
-      bedrooms: 3,
-      bathrooms: 3,
-      areaSqm: 230,
-      floor: 8,
-      floorLabel: "Penthouse Level",
-      columnSlot: "B",
-      aspect: "Panoramic",
-      viewLabel: "Panoramic city & hills",
-      status: "SOLD",
-      priceUsd: 450000,
-      meshNodeName: "Unit_PHB",
-      thumbnailUrl: images.terrace.url,
-    }
-  );
+    });
+  }
 
-  if (units.length !== 28) throw new Error(`Expected 28 units, built ${units.length}`);
+  if (units.length !== 20) throw new Error(`Expected 20 residences, built ${units.length}`);
 
   for (let i = 0; i < units.length; i++) {
     const unit = units[i];
@@ -427,7 +354,11 @@ Questions about these terms: sales@almasiresidence.com.`;
       update: data,
     });
   }
-  console.log("  ✓ 28 residences (12 available, 4 booked, 2 sold, 10 unavailable)");
+  await prisma.residence.updateMany({
+    where: { id: { in: ["C7", "D1", "D2", "D3", "D4", "D5", "D6", "D7"] } },
+    data: { status: "UNAVAILABLE", priceUsd: null },
+  });
+  console.log("  ✓ 20 residences (12 available, 8 booked); legacy extra units unavailable");
 
   // -------------------------------------------------------------------------
   // Gallery — curated MIRAI exterior and interior items
@@ -677,9 +608,56 @@ Questions about these terms: sales@almasiresidence.com.`;
   }
   console.log("  ✓ 5 demo leads");
 
+  // Default buyer document requirement templates (same rows as the defaults migration,
+  // kept idempotent here so db:reset / db push setups start with usable templates).
+  const defaultRequirements = [
+    {
+      id: "req-identity",
+      key: "identity-document",
+      type: "IDENTITY" as const,
+      title: "Identity document",
+      reason:
+        "Required so the MIRAI team can review who is applying to buy. Upload alone does not verify identity.",
+      allowedFormats: ["pdf", "jpg", "jpeg", "png"],
+      maxSizeMb: 10,
+      sortOrder: 1,
+    },
+    {
+      id: "req-address",
+      key: "proof-of-address",
+      type: "PROOF_OF_ADDRESS" as const,
+      title: "Proof of address",
+      reason: "Required to confirm your contact address for the buyer review.",
+      allowedFormats: ["pdf", "jpg", "jpeg", "png"],
+      maxSizeMb: 10,
+      sortOrder: 2,
+    },
+    {
+      id: "req-payment",
+      key: "payment-receipt",
+      type: "PAYMENT_RECEIPT" as const,
+      title: "Payment receipt or transfer evidence",
+      reason:
+        "Required so staff can reconcile a payment you report. Submission does not confirm payment.",
+      allowedFormats: ["pdf", "jpg", "jpeg", "png"],
+      maxSizeMb: 10,
+      sortOrder: 3,
+    },
+  ];
+  for (const requirement of defaultRequirements) {
+    await prisma.buyerDocumentRequirement.upsert({
+      where: { key: requirement.key },
+      create: requirement,
+      update: {},
+    });
+  }
+  console.log("  ✓ 3 default buyer document requirements");
+
   console.log("\nSeed complete.");
   console.log("Admin panel:  /admin/login");
-  console.log("Initial password: use SEED_PASSWORD from your local .env");
+  console.log("Initial Super Admin password: use ADMIN_SEED_PASSWORD if set, otherwise SEED_PASSWORD.");
+  console.log("Initial other staff passwords: use SEED_PASSWORD.");
+  console.log("Seeded passwords are set only when each account is first created; rerunning the seed does not reset them.");
   for (const u of users) console.log(`  ${u.role.padEnd(15)} ${u.email}`);
 }
 

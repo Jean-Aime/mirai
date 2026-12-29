@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getResidences, getSettings } from "@/lib/data";
 import { formatUsd, formatUsdCompact } from "@/lib/format";
+import { publicResidenceUnits } from "@/lib/units";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PublicMatrix } from "@/components/public/PublicMatrix";
 import {
@@ -15,12 +16,21 @@ export const metadata: Metadata = { title: "The Residences" };
 export const dynamic = "force-dynamic";
 
 export default async function ResidencesPage() {
-  const [units, settingsRaw] = await Promise.all([getResidences(), getSettings()]);
+  const [inventory, settingsRaw] = await Promise.all([getResidences(), getSettings()]);
+  const units = publicResidenceUnits(inventory);
   const settings = settingsRaw!;
 
   const available = units.filter((u) => u.status === "AVAILABLE");
   const prices = available.map((u) => u.priceUsd).filter((p): p is number => p !== null);
   const fromPrice = prices.length ? Math.min(...prices) : null;
+  const startingPrice = (type: "TWO_BR" | "THREE_BR", fallback: number) => {
+    const typePrices = available
+      .filter((unit) => unit.type === type && unit.priceUsd !== null)
+      .map((unit) => unit.priceUsd!);
+    return typePrices.length ? Math.min(...typePrices) : fallback;
+  };
+  const twoBedroomPrice = startingPrice("TWO_BR", 290000);
+  const threeBedroomPrice = startingPrice("THREE_BR", 320000);
 
   const counts = new Map<UnitStatus, number>();
   for (const unit of units) counts.set(unit.status, (counts.get(unit.status) ?? 0) + 1);
@@ -31,11 +41,11 @@ export default async function ResidencesPage() {
         <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
           <div className="eyebrow">The residences</div>
           <h1 className="display mt-3 max-w-3xl text-4xl leading-tight text-white sm:text-6xl">
-            28 residences. One address.
+            20 residences. One address.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B9C8D8]">
-            Twelve one-bedroom homes, fourteen two-bedroom homes and two penthouses across eight
-            floors. Every residence has a private aspect, generous storage and a clear price.{" "}
+            Eighteen two- and three-bedroom apartments and two penthouses across the residence.
+            Check each apartment&apos;s availability and proposed price.{" "}
             {fromPrice !== null ? (
               <>
                 Prices start at <span className="font-semibold text-white">{formatUsd(fromPrice)}</span>.
@@ -104,22 +114,29 @@ export default async function ResidencesPage() {
                       <div className="p-5">
                         <h3 className="display text-2xl text-white">{UNIT_TYPE_LABELS[unit.type]}</h3>
                         <div className="mt-1 text-xs text-[#8CA3BA]">
-                          {unit.bedrooms} bed · {unit.bathrooms} bath · {unit.areaSqm} m² · {unit.floorLabel}
+                          {unit.bedrooms} bedrooms · {unit.floorLabel}
                         </div>
                         <p className="mt-2 text-sm text-[#B9C8D8]">
                           {unit.viewLabel} · {unit.aspect}
                         </p>
-                        <div className="mt-4 flex items-center justify-between gap-3">
+                        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
                           <div>
                             <div className="display text-2xl text-[#E7D3A8]">{formatUsd(unit.priceUsd)}</div>
-                            <div className="text-[11px] text-[#5C7288]">{unit.meshNodeName}</div>
                           </div>
-                          <Link
-                            href={`/enquire?unit=${encodeURIComponent(unit.id)}`}
-                            className="btn btn-gold btn-sm"
-                          >
-                            Enquire
-                          </Link>
+                          <div className="flex flex-wrap gap-2">
+                            <Link
+                              href={`/residences/${encodeURIComponent(unit.id)}`}
+                              className="btn btn-ghost btn-sm"
+                            >
+                              View details
+                            </Link>
+                            <Link
+                              href={`/enquire?unit=${encodeURIComponent(unit.id)}`}
+                              className="btn btn-gold btn-sm"
+                            >
+                              Enquire
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -129,8 +146,8 @@ export default async function ResidencesPage() {
 
               <p className="mt-8 text-xs leading-relaxed text-[#8CA3BA]">
                 Reserved, booked, sold and unavailable residences are shown in the matrix alongside this list.
-                Typical starting prices: 1-bedroom from {formatUsdCompact(105000)}, 2-bedroom from{" "}
-                {formatUsdCompact(185000)}.
+                Starting prices: 2-bedroom from {formatUsdCompact(twoBedroomPrice)}, 3-bedroom from{" "}
+                {formatUsdCompact(threeBedroomPrice)}.
               </p>
             </div>
 
@@ -139,8 +156,8 @@ export default async function ResidencesPage() {
                 <div className="eyebrow">Building elevation</div>
                 <h2 className="display mt-3 text-3xl text-white sm:text-4xl">The building at a glance</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8CA3BA]">
-                  Each cell is a residence. Colours match the live 3D view. Tap a residence to enquire about
-                  it.
+                  Each tile is a residence. Colours show current availability. Select a tile to see the
+                  full details.
                 </p>
               </div>
               <div className="card p-4 sm:p-6">

@@ -591,7 +591,7 @@ export function ResidencesClient({
                     className="input"
                     min={50000}
                     step={1000}
-                    placeholder="e.g. 185000"
+                    placeholder="e.g. 290000"
                     value={form.priceUsd}
                     onChange={(e) => set("priceUsd", e.target.value)}
                     disabled={!canEdit}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireActor, clientIpFromHeaders } from "@/lib/authz";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { ApiError } from "@/lib/errors";
 import { jsonError, readJson } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ const paymentSchema = z.object({
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    assertTrustedOrigin(request);
     const actor = await requireActor();
     assertPermission(actor, "manageBuyerReservations");
     const { id } = await context.params;
@@ -28,6 +30,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       if (!reservation) throw new ApiError(404, "Buyer request not found.");
       if (reservation.status !== "APPROVED" && reservation.status !== "PAYMENT_IN_PROGRESS") {
         throw new ApiError(409, "Payments can only be recorded after a request is approved.");
+      }
+      if (reservation.priceUsd === null) {
+        throw new ApiError(409, "This request has no price snapshot. Set the residence price first.");
       }
       const confirmedTotal = reservation.payments.reduce((sum, item) => sum + item.amountUsd, 0);
       if (confirmedTotal + input.amountUsd > reservation.priceUsd) {

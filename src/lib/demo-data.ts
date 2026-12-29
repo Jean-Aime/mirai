@@ -102,112 +102,56 @@ function addResidence(input: {
   });
 }
 
-for (let floor = 1; floor <= 6; floor += 1) {
-  addResidence({
-    id: `A${floor}`,
-    type: "ONE_BR",
-    bedrooms: 1,
-    bathrooms: 1,
-    areaSqm: 68,
-    floor,
-    columnSlot: "A",
-    aspect: "North-East",
-    viewLabel: "Kigali hills",
-    status: "AVAILABLE",
-    priceUsd: 105000 + (floor - 1) * 2500,
-    thumbnailUrl: "/images/mirai-living.webp",
-  });
-}
-
-const bStatuses: { status: Residence["status"]; priceUsd: number | null }[] = [
-  { status: "BOOKED", priceUsd: 109000 },
-  { status: "BOOKED", priceUsd: 111500 },
-  { status: "SOLD", priceUsd: 114000 },
-  { status: "UNAVAILABLE", priceUsd: null },
-  { status: "UNAVAILABLE", priceUsd: null },
-  { status: "UNAVAILABLE", priceUsd: null },
-];
+const floorPlans = {
+  1: { type: "TWO_BR", bedrooms: 2, priceUsd: 250000, status: "BOOKED" },
+  2: { type: "TWO_BR", bedrooms: 2, priceUsd: 280000, status: "BOOKED" },
+  3: { type: "TWO_BR", bedrooms: 2, priceUsd: 290000, status: "AVAILABLE" },
+  4: { type: "TWO_BR", bedrooms: 2, priceUsd: 290000, status: "AVAILABLE" },
+  5: { type: "THREE_BR", bedrooms: 3, priceUsd: 320000, status: "AVAILABLE" },
+  6: { type: "THREE_BR", bedrooms: 3, priceUsd: 350000, status: "AVAILABLE" },
+} as const;
+const apartmentViews = {
+  A: { aspect: "North-East", viewLabel: "Kigali hills", areaSqm: 68, bathrooms: 1 },
+  B: { aspect: "North-West", viewLabel: "City skyline", areaSqm: 72, bathrooms: 1 },
+  C: { aspect: "South-East", viewLabel: "Kigali hills & gardens", areaSqm: 112, bathrooms: 2 },
+} as const;
 
 for (let floor = 1; floor <= 6; floor += 1) {
+  const plan = floorPlans[floor as keyof typeof floorPlans];
+  for (const columnSlot of ["A", "B", "C"] as const) {
+    addResidence({
+      id: `${columnSlot}${floor}`,
+      type: plan.type,
+      bedrooms: plan.bedrooms,
+      bathrooms: apartmentViews[columnSlot].bathrooms,
+      areaSqm: apartmentViews[columnSlot].areaSqm,
+      floor,
+      columnSlot,
+      aspect: apartmentViews[columnSlot].aspect,
+      viewLabel: apartmentViews[columnSlot].viewLabel,
+      status: plan.status,
+      priceUsd: plan.priceUsd,
+      thumbnailUrl: "/images/mirai-living.webp",
+    });
+  }
+}
+
+for (const [index, id] of ["PH A", "PH B"].entries()) {
   addResidence({
-    id: `B${floor}`,
-    type: "ONE_BR",
-    bedrooms: 1,
-    bathrooms: 1,
-    areaSqm: 72,
-    floor,
-    columnSlot: "B",
-    aspect: "North-West",
-    viewLabel: "City skyline",
-    ...bStatuses[floor - 1],
+    id,
+    type: "PENTHOUSE",
+    bedrooms: 5,
+    bathrooms: 3,
+    areaSqm: index === 0 ? 210 : 230,
+    floor: 7,
+    columnSlot: index === 0 ? "A" : "B",
+    aspect: "Panoramic",
+    viewLabel: "Panoramic city & hills",
+    status: "BOOKED",
+    priceUsd: null,
     thumbnailUrl: "/images/mirai-living.webp",
   });
 }
-
-for (let floor = 1; floor <= 7; floor += 1) {
-  const available = floor <= 6;
-  addResidence({
-    id: `C${floor}`,
-    type: "TWO_BR",
-    bedrooms: 2,
-    bathrooms: 2,
-    areaSqm: 112,
-    floor,
-    columnSlot: "C",
-    aspect: "South-East",
-    viewLabel: "Kigali hills & gardens",
-    status: available ? "AVAILABLE" : "UNAVAILABLE",
-    priceUsd: available ? 185000 + (floor - 1) * 3000 : null,
-    thumbnailUrl: "/images/mirai-living.webp",
-  });
-}
-
-for (let floor = 1; floor <= 7; floor += 1) {
-  const booked = floor === 1;
-  addResidence({
-    id: `D${floor}`,
-    type: "TWO_BR",
-    bedrooms: 2,
-    bathrooms: 2,
-    areaSqm: 118,
-    floor,
-    columnSlot: "D",
-    aspect: "South-West",
-    viewLabel: "City & hills",
-    status: booked ? "BOOKED" : "UNAVAILABLE",
-    priceUsd: booked ? 192000 : null,
-    thumbnailUrl: "/images/mirai-living.webp",
-  });
-}
-
-addResidence({
-  id: "PH A",
-  type: "PENTHOUSE",
-  bedrooms: 3,
-  bathrooms: 3,
-  areaSqm: 210,
-  floor: 8,
-  columnSlot: "A",
-  aspect: "Panoramic",
-  viewLabel: "Panoramic city & hills",
-  status: "BOOKED",
-  priceUsd: 420000,
-  thumbnailUrl: "/images/mirai-living.webp",
-});
-addResidence({
-  id: "PH B",
-  type: "PENTHOUSE",
-  bedrooms: 3,
-  bathrooms: 3,
-  areaSqm: 230,
-  floor: 8,
-  columnSlot: "B",
-  aspect: "Panoramic",
-  viewLabel: "Panoramic city & hills",
-  status: "SOLD",
-  priceUsd: 450000,
-  thumbnailUrl: "/images/mirai-living.webp",
-});
 
 export const DEMO_RESIDENCES = residences;
 

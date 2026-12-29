@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { ApiError } from "@/lib/errors";
 import { jsonError, readJson } from "@/lib/http";
 import { clientIpFromHeaders } from "@/lib/authz";
@@ -11,6 +12,7 @@ const schema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export async function POST(request: Request) {
   try {
+    assertTrustedOrigin(request);
     if (process.env.NODE_ENV !== "development") {
       throw new ApiError(503, "Buyer invitations are available only in the local development environment.");
     }

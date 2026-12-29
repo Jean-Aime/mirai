@@ -1,64 +1,81 @@
 import Link from "next/link";
 import { getBuyerSessionActor } from "@/lib/authz";
 import { BuyerSignOut } from "@/components/buyer/BuyerSignOut";
-
-const NAV_ITEMS = [
-  { href: "/account", label: "My residence" },
-  { href: "/residences", label: "Browse residences" },
-  { href: "/account/reservations", label: "Request history" },
-  { href: "/account/kyc", label: "KYC documents" },
-  { href: "/account/documents", label: "Documents" },
-  { href: "/account/audit-history", label: "Audit history" },
-  { href: "/account/profile", label: "Profile & security" },
-];
+import { BuyerPortalNavigation } from "@/components/buyer/BuyerPortalNavigation";
+import { SiteHeader } from "@/components/public/SiteHeader";
 
 export default async function BuyerAccountLayout({ children }: { children: React.ReactNode }) {
   const buyer = await getBuyerSessionActor();
 
-  return (
-    <div className="min-h-screen bg-[#0A1622]">
-      <header className="border-b border-white/10 bg-[#07111A]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4">
-          <Link href="/" className="flex flex-col leading-none">
-            <span className="display text-xl tracking-[0.3em] text-[#C9A45C]">MIRAI</span>
-            <span className="mt-1 text-[9px] uppercase tracking-[0.18em] text-[#8CA3BA]">Golf View Apartment · Kigali</span>
-          </Link>
-          <div className="flex items-center gap-4 text-sm">
-            <Link href="/" className="hidden text-[#9FB3C8] hover:text-white sm:inline">View website</Link>
-            {buyer ? <BuyerSignOut /> : <Link href="/account/login" className="text-[#E7D3A8] hover:text-white">Buyer sign in</Link>}
-          </div>
-        </div>
-      </header>
-
-      {buyer ? (
-        <div className="mx-auto grid max-w-7xl gap-7 px-5 py-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:py-10">
-          <aside className="space-y-5">
-            <div className="rounded-2xl border border-white/10 bg-[#0D1D2B] p-5">
-              <p className="eyebrow">BUYER PORTAL</p>
-              <p className="mt-2 truncate font-medium text-white">{buyer.name}</p>
-              <p className="mt-1 truncate text-xs text-[#8CA3BA]">{buyer.email}</p>
-            </div>
-            <nav aria-label="Buyer portal" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-xl border border-white/10 px-3 py-2.5 text-sm text-[#B9C9D8] transition-colors hover:border-[#C9A45C]/50 hover:text-white"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </aside>
-          <main className="min-w-0">{children}</main>
-        </div>
-      ) : (
-        <main className="mx-auto flex min-h-[calc(100vh-74px)] max-w-6xl items-center justify-center px-5 py-12">
-          <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-[#0D1D2B] p-6 shadow-2xl sm:p-9">
+  if (!buyer) {
+    return (
+      <div className="min-h-dvh bg-[#0A1622]">
+        <SiteHeader />
+        <main className="mx-auto flex min-h-[calc(100dvh-65px)] max-w-6xl items-center justify-center px-3 py-0 sm:px-5 sm:py-4">
+          <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-[#0D1D2B] p-3 shadow-2xl sm:p-6">
             {children}
           </div>
         </main>
-      )}
+      </div>
+    );
+  }
+
+  const initials = buyer.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className="min-h-dvh bg-[#0A1622] md:grid md:grid-cols-[210px_minmax(0,1fr)]">
+      <aside className="relative z-10 border-b border-white/10 bg-[#07111A] md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-b-0 md:border-r">
+        <div className="flex items-center justify-between px-4 py-3 md:px-4 md:pb-4 md:pt-5">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#C9A45C] text-sm font-bold text-[#07111A]">M</span>
+            <span className="flex flex-col leading-none">
+              <span className="text-sm font-semibold tracking-wide text-white">MIRAI</span>
+              <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.16em] text-[#8CA3BA]">Buyer portal</span>
+            </span>
+          </Link>
+          <div className="md:hidden">
+            <BuyerSignOut />
+          </div>
+        </div>
+
+        <div className="px-3 pb-3 md:px-3">
+          <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-[#0D1D2B] p-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#C9A45C]/15 text-xs font-semibold text-[#E7D3A8]">
+              {initials || "M"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold uppercase tracking-wide text-white">{buyer.name}</span>
+              <span className="mt-1 block truncate text-[11px] text-[#8CA3BA]">{buyer.email}</span>
+            </span>
+            <span className="hidden md:block">
+              <BuyerSignOut />
+            </span>
+          </div>
+        </div>
+
+        <BuyerPortalNavigation />
+
+        <div className="hidden border-t border-white/10 px-4 py-4 text-[11px] leading-5 text-[#8CA3BA] md:mt-auto md:block">
+          <div className="flex flex-wrap gap-x-2">
+            <Link href="/privacy" className="hover:text-white">Privacy policy</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
+          </div>
+          <Link href="/enquire" className="mt-1 inline-block hover:text-white">Contact the team</Link>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <main className="buyer-portal mx-auto min-h-[calc(100dvh-180px)] w-full max-w-[1480px] px-4 py-5 sm:px-6 sm:py-7 md:min-h-dvh md:px-3 md:py-6 lg:px-5 lg:py-8 xl:px-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

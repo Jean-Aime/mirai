@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { assertTrustedOrigin } from "@/lib/csrf";
 import { ApiError } from "@/lib/errors";
 import { jsonError, readJson } from "@/lib/http";
 import { clientIpFromHeaders } from "@/lib/authz";
@@ -20,6 +21,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
+    assertTrustedOrigin(request);
     if (process.env.NODE_ENV !== "development") {
       throw new ApiError(503, "Buyer invitations are available only in the local development environment.");
     }
@@ -78,6 +80,8 @@ export async function POST(request: Request) {
           phone: null,
           country: null,
           passwordHash,
+          // The one-time invitation link is shared privately by staff with this email.
+          emailVerifiedAt: new Date(),
           activity: {
             create: {
               action: "INVITATION_ACCEPTED",
@@ -124,7 +128,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       id: buyer.id,
-      message: "Buyer access is ready. Sign in, then complete two-factor setup to enter the portal.",
+      message: "Buyer access is ready. Sign in with your new password to enter the portal.",
     }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

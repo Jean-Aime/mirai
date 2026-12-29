@@ -45,8 +45,8 @@ export default async function ContentPage({
     (a, b) => slotOrder.indexOf(a.slotKey) - slotOrder.indexOf(b.slotKey)
   );
 
-  const oneBrPrices = units.filter((u) => u.type === "ONE_BR").map((u) => u.priceUsd ?? 0);
   const twoBrPrices = units.filter((u) => u.type === "TWO_BR").map((u) => u.priceUsd ?? 0);
+  const threeBrPrices = units.filter((u) => u.type === "THREE_BR").map((u) => u.priceUsd ?? 0);
 
   const payload = JSON.parse(
     JSON.stringify({
@@ -69,8 +69,8 @@ export default async function ContentPage({
       pois={payload.pois}
       amenities={payload.amenities}
       fromPrices={{
-        oneBr: oneBrPrices.length ? Math.min(...oneBrPrices) : 105000,
-        twoBr: twoBrPrices.length ? Math.min(...twoBrPrices) : 185000,
+        twoBr: twoBrPrices.length ? Math.min(...twoBrPrices) : 290000,
+        threeBr: threeBrPrices.length ? Math.min(...threeBrPrices) : 320000,
       }}
       site={{
         address: settings?.address ?? "36 KG 2 Ave, Kigali, Rwanda",

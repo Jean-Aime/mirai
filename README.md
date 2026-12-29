@@ -3,8 +3,8 @@
 Next.js App Router (15) + PostgreSQL + Prisma 6 + Auth.js v5 (credentials, JWT cookie sessions) + React Three Fiber 9 (Three.js) for the 3D tour.
 
 - Public site: `/`, `/residences`, `/buying`, `/location`, `/amenities`, `/gallery`, `/3d-design`, `/enquire`, `/privacy`, `/terms`
-- Admin panel: `/admin/login` → `/admin`, `/admin/residences`, `/admin/buyers`, `/admin/enquiries`, `/admin/media`, `/admin/content`, `/admin/settings`
-- Buyer journey: `/enquire` → staff follow-up and qualification → one-time buyer invitation → `/account/login` → required two-factor setup → `/account`
+- Admin panel: shared `/account/login` → `/admin`, `/admin/residences`, `/admin/buyers`, `/admin/enquiries`, `/admin/media`, `/admin/content`, `/admin/settings` (`/admin/login` remains a redirect alias).
+- Buyer journey: `/account/register` → six-digit email verification code → the same `/account/login` form → `/account` (dashboard, profile, documents, payment evidence, help). A single email/password form serves all accounts. Buyers must verify their email before signing in; staff sign in with email and password without email verification. Staff can still invite qualified leads from `/enquire` in local development.
 - Public data is cached with `unstable_cache` tags; every admin write calls `revalidateTag` (see `src/lib/cache.ts`) so the public pages and 3D page pick up changes immediately.
 
 ## Quick start (local)
@@ -13,13 +13,13 @@ Next.js App Router (15) + PostgreSQL + Prisma 6 + Auth.js v5 (credentials, JWT c
 npm install
 # 1. Copy .env.example to .env and set DATABASE_URL, a random AUTH_SECRET (at least 32 characters), and a unique SEED_PASSWORD (at least 16 characters)
 #    Optionally set ADMIN_SEED_PASSWORD for a separate initial Super Admin password
-# 2. Apply migrations and seed the 28-unit inventory and CMS content
+# 2. Apply migrations and seed the 20-residence schedule and CMS content
 npm run setup
 # 3. Start the app
 npm run dev
 ```
 
-Open http://localhost:3000 for the public site and http://localhost:3000/admin/login for the panel.
+Open http://localhost:3000 for the public site and http://localhost:3000/account/login for the shared sign-in page. The legacy `/admin/login` URL redirects there.
 
 Use an existing local PostgreSQL server by creating a `mirai` database in pgAdmin and setting `DATABASE_URL` to that server's host, port, database, role and password. pgAdmin is the management client; PostgreSQL must be running as a service. Alternatively, start the bundled local server with `npm run db:pg:start` in a separate terminal and use the embedded-server URL from `.env.example`.
 
@@ -39,9 +39,25 @@ When the backend is ready, remove `FRONTEND_ONLY`, configure a hosted PostgreSQL
 3. Before the first deployment, set `DATABASE_URL` and `SEED_PASSWORD` in a local shell to the hosted database and run `npm run setup` once. This creates the schema and seed content; do not run it against a database containing data you need to keep.
 4. Use Vercel's detected Next.js settings and the default build command, `npm run build`.
 
-For admin image uploads, configure the S3-compatible storage variables below with a persistent bucket (for example, Cloudflare R2). Vercel's function filesystem is not persistent, so the local `public/uploads` fallback is only suitable for development. To share rate limits across serverless instances, also configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+For admin image uploads on Vercel, create a **public** Vercel Blob store and connect it to the project using the custom environment prefix `VERCEL_BLOB_PUBLIC`. Create a separate **private** store with prefix `VERCEL_BLOB_PRIVATE` for encrypted buyer documents. This provides `VERCEL_BLOB_PUBLIC_READ_WRITE_TOKEN` and `VERCEL_BLOB_PRIVATE_READ_WRITE_TOKEN`; add both only in Vercel's environment settings, never commit or share the values. Vercel's function filesystem is not persistent, so the local `public/uploads` fallback is only suitable for development. To share rate limits across serverless instances, also configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
-### Seeded accounts (invite-only, no self sign-up)
+### Buyer portal production configuration
+
+The buyer portal fails closed in production: registration, email verification, password recovery, buyer sign-in, case actions and document uploads return HTTP 503 naming the missing settings until all of these are set:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL database for accounts, cases, documents and audit rows. |
+| `AUTH_SECRET` | Random secret of at least 32 characters. Also derives private-file encryption keys; keep it stable and backed up, because changing it makes existing encrypted files unreadable. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email for account verification, password reset and buyer-case updates (Resend HTTP API). Case notices link users to the authenticated portal and do not include document contents or payment evidence. |
+| `VERCEL_BLOB_PRIVATE_READ_WRITE_TOKEN` | **Private** Vercel Blob store for encrypted buyer documents. Never use a public store. |
+| `VERCEL_BLOB_PUBLIC_READ_WRITE_TOKEN` | Separate **public** Vercel Blob store for gallery media. Must be a different token. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limits for registration, verification, recovery, sign-in and uploads. |
+| `APP_BASE_URL` | Canonical HTTPS site origin used in password-reset links and portal notifications. Required in production; links never fall back to request host headers. |
+
+Local development does not need Resend, Blob or Upstash: email messages are written as JSON files to the ignored `.private/email-outbox/` folder (verification codes and password-reset links are also returned by the API only outside production), and encrypted documents go to the ignored `.private/buyer-documents/` folder.
+
+### Seeded staff accounts
 
 Set a unique `SEED_PASSWORD` in `.env` before running the seed. It must be at least 16 characters. Optionally set `ADMIN_SEED_PASSWORD` (at least 8 characters) for the initial Super Admin; otherwise it uses `SEED_PASSWORD`. These passwords are used only when each seeded account is first created; rerunning the seed will not reset existing account passwords.
 
@@ -53,10 +69,13 @@ Set a unique `SEED_PASSWORD` in `.env` before running the seed. It must be at le
 | VIEWER | viewer@almasiresidence.com |
 
 Team members are added from **Settings → Team & Roles** (invite creates the account and returns a one-time temporary password).
+Staff accounts use email and password and do not require buyer email verification.
 
-Prospective buyers begin at `/enquire`; there is no public self-registration or direct reservation request from the portal. A Sales Manager or Super Admin may invite a lead only after setting the CRM stage to **Reservation discussed**. The invitation is one-time, expires after 48 hours, and is shown to staff once to deliver directly; no email provider is configured. Accepting it creates portal access and, when the original enquiry was a reservation request for a priced residence, an `UNDER_REVIEW` buyer request. It never approves a sale or reserves inventory.
+Prospective buyers can create an account at `/account/register`. Registration creates an unverified account and a `DRAFT` purchase case; it does not verify identity, approve a purchase, confirm a reservation, record a payment or transfer ownership. Buyers must enter the six-digit code emailed to them within 10 minutes before signing in. Codes are one-time-use, stored only as an HMAC hash, and verification attempts are rate-limited. Buyer and staff sign-in use email and password; buyer accounts must verify their email, while staff accounts do not. Password recovery uses a one-time link valid for 60 minutes.
 
-Buyer invitation acceptance and sign-in are intentionally restricted to `NODE_ENV=development`; sign-in requires authenticator-app TOTP after enrollment, with one-time recovery codes. Email verification and password reset are not implemented yet, so do not enable buyer authentication in production until those account-recovery workflows are added. The seeded local demo buyer remains a development fixture and is separate from the enquiry/invitation flow.
+Staff invitations remain available as a local development flow only: a Sales Manager or Super Admin may invite a lead after setting the CRM stage to **Reservation discussed**. The invitation is one-time, expires after 48 hours, and is shown to staff once to deliver directly. Accepting it creates portal access and, when the original enquiry was a reservation request for a priced residence, an `UNDER_REVIEW` buyer request. It never approves a sale or reserves inventory.
+
+The seeded local demo buyer remains a development fixture and is separate from the public registration flow. The demo seed marks its email address as verified so it can sign in locally.
 
 To seed a local demo buyer without re-running the full application seed (which may update existing website content and inventory), set a unique `BUYER_SEED_PASSWORD` in `.env`, then run:
 
@@ -66,7 +85,7 @@ npm run db:seed:buyer-demo
 Remove-Item Env:BUYER_DEMO_SEED
 ```
 
-The demo sign-in is `demo.buyer@mirai.test`. Use the local `BUYER_SEED_PASSWORD`, then enroll 2FA. The fixture creates an under-review request and activity entries only; it creates no fake KYC files or payment receipts, and does not reset data on subsequent runs.
+The demo sign-in is `demo.buyer@mirai.test`. Use the local `BUYER_SEED_PASSWORD`. The fixture creates an under-review request and activity entries only; it creates no fake KYC files or payment receipts, and does not reset data on subsequent runs.
 
 ## Role permissions
 
@@ -81,7 +100,9 @@ The demo sign-in is `demo.buyer@mirai.test`. Use the local `BUYER_SEED_PASSWORD`
 | Gallery, tour, 3D hotspots & film | ✓ | – | ✓ | – |
 | Payment plan, FAQs, POIs, amenities, legal pages | ✓ | – | ✓ | – |
 | Site settings, users/roles, audit log | ✓ | – | – | – |
-| Buyer requests, private documents and manual payment records | ✓ | ✓ | – | – |
+| Buyer cases: queue, status changes, document requests, private document review/download, internal notes | ✓ | ✓ | – | – |
+| Payment evidence reconciliation (confirm/reject reported payments) | ✓ | ✓ | – | – |
+| Document requirement templates and size/format limits | ✓ | ✓ | – | – |
 
 Enforcement is server-side in `src/lib/services/*` (`assertPermission`) and every `/api/admin/**` handler re-checks the session against the database (`src/lib/authz.ts`). `middleware.ts` only blocks unauthenticated requests. Deactivating a user or revoking sessions bumps `sessionVersion`, so access stops on the next request.
 
@@ -91,28 +112,36 @@ Enforcement is server-side in `src/lib/services/*` (`assertPermission`) and ever
 - **Residences**: table view + building matrix, filters, editor drawer. Server-side invariants: Available requires a price ≥ $50,000; structural fields are SUPER_ADMIN only; Sold → Available, deletions and other destructive changes ask for confirmation.
 - **Enquiries**: filter tabs, search, lead drawer (stage, assignment, call notes, confirm/reschedule viewing, WhatsApp/email quick actions, temporary inventory holds, qualified buyer invitations), CSV export of the current filter.
 - **Media**: drag-and-drop gallery upload (server-side `sharp` → WebP + AVIF + blur placeholder, minimum width 1600px, raw filename titles rejected), publish toggle, ordering, penthouse tour frames, film URL, 3D lighting preset and hotspots.
-- **Content**: payment milestones (must total 100%), 1BR/2BR preview, handover label, 5 buying steps, reserving / buying-from-abroad blocks, FAQ CRUD + ordering, POIs with auto Haversine distance from the site coordinates, 5 amenity tiles, developer credits and Markdown legal pages.
+- **Content**: payment milestones (must total 100%), 2BR/3BR price preview, handover label, 5 buying steps, reserving / buying-from-abroad blocks, FAQ CRUD + ordering, POIs with auto Haversine distance from the site coordinates, 5 amenity tiles, developer credits and Markdown legal pages.
 - **Settings**: site identity & contact, team invites/roles/deactivation/revoke sessions, audit log viewer with JSON diff (SUPER_ADMIN only).
-- **Buyer requests**: review residence requests, share prepared agreement PDFs, update request status, review KYC metadata, and record payments already confirmed outside the site. No payment gateway or electronic signature is integrated.
+- **Buyers & cases**: searchable/filterable/paginated case queue, case detail with buyer profile and timeline, assignment, internal notes (hidden from buyers) and buyer-visible messages, status transitions with required reasons, document requests from configurable templates (formats/size limits), review/approve/request changes on uploaded documents, payment-evidence reconciliation, and rejection/closure. Downloading a private document and confirming or rejecting a payment are audited. No payment gateway, electronic signature or contract execution is integrated.
 
-## Buyer portal (local prototype)
+## Buyer portal
 
-The buyer portal is a separate account type from staff and includes a residence dashboard, request/history, profile, documents, KYC upload and audit history. Buyers can request an available unit; it is not reserved until authorized staff approve the request. Staff approval reserves the unit and payment entries are manually recorded only after receipt has been confirmed through the normal finance process.
+The buyer portal is a separate account type from staff. Pages live under `/account`: public registration, email verification, sign-in, forgot/reset password, dashboard with case tracker and next action, profile and residence interest, documents and staff requests, payment-evidence submission (only when staff enable it for the case), history/messages, help, privacy and contact. It reuses Auth.js v5 and the existing buyer Prisma models.
 
-Two-factor secrets and private document files are encrypted with keys derived from `AUTH_SECRET`. Keep that secret stable and backed up: changing it makes existing TOTP seeds and locally stored encrypted files unreadable. Buyer document upload and agreement sharing are intentionally disabled outside `NODE_ENV=development`; files are encrypted under the ignored `.private/buyer-documents/` directory and are never served from the public web root. Use test documents only. Production requires configured private object storage, email verification/password recovery, retention rules, and a reviewed legal agreement/signature workflow before enabling buyer accounts.
+Purchase cases use the extended `BuyerReservation` record with enforced transitions: `DRAFT` (profile incomplete), `SUBMITTED`, `DOCUMENTS_REQUESTED`, `AWAITING_REVIEW`, `MORE_INFO_NEEDED`, `APPROVED_TO_PROCEED`, `RESERVATION_IN_PROGRESS`, `PAYMENT_EVIDENCE_SUBMITTED`, `PAYMENT_CONFIRMED`, `COMPLETE`, `REJECTED` and `CLOSED`. Only authorized staff can approve, reject, confirm payments or close a case, and reasons are required where the workflow demands them. Entering `RESERVATION_IN_PROGRESS` requires an available residence and marks it reserved; `COMPLETE` is blocked while document requests or payments are still open. Reported payment evidence is created as `PENDING` and never increases the confirmed amount until staff confirm it after reconciliation.
+
+Buyer access is scoped by ownership: another buyer receives 404 for cases, requests and downloads that are not theirs. Uploaded files are validated for size, extension, declared MIME type and file signature, encrypted before storage, kept out of public storage, and served only through authenticated download routes with `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` and attachment disposition. Private document files are encrypted with keys derived from `AUTH_SECRET`; keep that secret stable and backed up, because changing it makes existing encrypted files unreadable. Non-GET API routes check the request origin, rate limits protect registration, verification, recovery, sign-in and uploads, and staff document downloads, document reviews, payment decisions, notes and status changes are audited. Internal notes are never returned to buyers.
+
+**Scope limits:** the portal records buyer-supplied information and staff decisions; document upload is not identity verification, and the portal does not transfer ownership, execute contracts or provide e-signature. Staff accounts use email and password without email verification; buyer accounts must verify their registration email before portal access. Case updates are shown in the portal and Resend email notices are sent for buyer submissions, replies, document uploads and payment evidence, and for staff status decisions, document requests/reviews, payment reviews and buyer-visible messages. Email contains a general notice and a portal link, not identity-document contents, private notes, payment references or rejection details. If email delivery fails after an update is saved, the API reports a delivery warning and logs the provider error; the case update itself remains saved. There is no automatic retry queue yet, so failed notices require operational follow-up. Configure Resend and a verified sender before production use.
+
+Buyer documents are retained in private storage and are not automatically deleted. No retention period or purge schedule is assumed until legal retention rules are confirmed. Privacy, retention and legal wording need review by the operator's qualified advisers before production use; this project does not claim legal compliance or production readiness by itself.
 
 All POST/PATCH/DELETE/PUT handlers in `/api/admin/**` write an `AuditLog` row (`actorId`, `actorRole`, `entityType`, `entityId`, `action`, `beforeJson`, `afterJson`, `ipAddress`).
 
 ## Integrity & abuse protection
 
 - Zod schemas for every admin and public payload (`src/lib/validators.ts`).
-- Rate limiting (`src/lib/rate-limit.ts`): `POST /api/enquire` → 5 per 10 minutes per IP; sign-in attempts → 10 per 10 minutes per IP in `middleware.ts` plus 5 per 10 minutes per account in `src/auth.ts` (set `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` to use Upstash Redis; otherwise in-memory sliding window).
+- Rate limiting (`src/lib/rate-limit.ts`): `POST /api/enquire` → 5 per 10 minutes per IP; sign-in attempts → 10 per 10 minutes per IP in `middleware.ts` plus 5 per 10 minutes per account in the auth services. Production requires Upstash; if it is missing or unavailable, rate-limited requests fail closed with HTTP 503. In-memory limits are development-only.
 - Public enquiry form has a honeypot field and validates on the server.
 - Auth cookies are HTTP-only and become `Secure` automatically over HTTPS.
 
 ## Media storage
 
-Default: local disk under `public/uploads/` (served at `/uploads/...`). To use S3-compatible storage (Cloudflare R2, AWS S3), set:
+On Vercel, connect a public Vercel Blob store and set `VERCEL_BLOB_PUBLIC_READ_WRITE_TOKEN`. Private buyer files require a separate private Vercel Blob store and `VERCEL_BLOB_PRIVATE_READ_WRITE_TOKEN`; they are encrypted before upload and downloaded only through authenticated routes. Never use a public Blob store for buyer documents. Better Auth is not a hosting or file-storage service; this project continues to use Auth.js.
+
+Alternatively, to use S3-compatible storage (Cloudflare R2, AWS S3) for public media, set:
 
 ```
 S3_ENDPOINT=
@@ -123,7 +152,7 @@ S3_SECRET_ACCESS_KEY=
 S3_PUBLIC_URL=
 ```
 
-Uploads are stored as `.webp` + `.avif`. Deletes try to remove both objects.
+Without Vercel Blob or S3 configuration, public uploads use local disk under `public/uploads/`, which is suitable only for development. Uploads are stored as `.webp` + `.avif`. Deletes try to remove both objects.
 
 ## Tests
 
@@ -132,13 +161,13 @@ npm run db:seed   # once, so the four role accounts and the payment plan exist
 npm test
 ```
 
-`tests/admin.test.ts` covers RBAC enforcement, the Available-unit price invariant, the exact-100% payment plan, the 1600px upload gate / filename guard, and audit logging on unit mutations. `tests/buyer-security.test.ts` covers TOTP replay rejection, recovery-code hashing, and encryption/tamper detection. Integration tests run against the local PostgreSQL database and clean up after themselves.
+`tests/admin.test.ts` covers RBAC enforcement, the Available-unit price invariant, the exact-100% payment plan, the 1600px upload gate / filename guard, and audit logging on unit mutations. `tests/buyer-security.test.ts` covers TOTP replay rejection, recovery-code hashing, and encryption/tamper detection. `tests/buyer-portal.test.ts` covers registration and email verification, unverified sign-in blocking, password recovery, document validation, encrypted private storage and download headers, buyer ownership checks, staff RBAC, workflow transitions and reasons, reservation and completion guards, payment evidence confirmation/rejection auditing, internal note visibility, template limits, and production fail-closed configuration. Integration tests run against the local PostgreSQL database and clean up after themselves.
 
 ## Data model (prisma/schema.prisma)
 
-`User`, `BuyerAccount`, `BuyerRecoveryCode`, `BuyerReservation`, `BuyerPayment`, `BuyerDocument`, `BuyerActivity`, `Residence`, `Enquiry`, `GalleryItem`, `TourSlide`, `Poi`, `PaymentMilestone`, `FaqItem`, `AmenityItem`, `SiteSettings`, `AuditLog`.
+`User`, `BuyerAccount`, `BuyerRecoveryCode`, `BuyerEmailToken`, `BuyerReservation`, `BuyerPayment`, `BuyerDocument`, `BuyerDocumentRequirement`, `BuyerDocumentRequest`, `BuyerCaseNote`, `BuyerCaseStatusHistory`, `BuyerActivity`, `Residence`, `Enquiry`, `GalleryItem`, `TourSlide`, `Poi`, `PaymentMilestone`, `FaqItem`, `AmenityItem`, `SiteSettings`, `AuditLog`.
 
-Canonical inventory: 28 units — 12 × 1BR (A1–A6, B1–B6), 14 × 2BR (C1–C7, D1–D7), 2 penthouses (PH A, PH B). Seed mix: 12 Available (from $105,000), 4 Booked, 2 Sold, 10 Unavailable. 14 POIs around Kimihurura. Starting prices: 1BR $105,000, 2BR $185,000.
+Public residence schedule: 20 homes — 18 apartments (A1–C6) and 2 five-bedroom penthouses (PH A, PH B). Floors 1–2 are booked; floors 3–6 are available. Ground 1, Ground 2 and the rooftop are informational building levels, not apartment inventory. The eight legacy inventory rows remain in the database as unavailable to preserve references. Public starting prices are $290,000 for two-bedroom apartments and $320,000 for three-bedroom apartments. Apartment floor-plan measurements should be confirmed with the sales team.
 
 ## 3D tour (`/3d-design`)
 
@@ -155,5 +184,5 @@ The scene geometry helpers (`unitLayout`, `parseHotspots`, `parseVec3`, `LIGHTIN
 ## Notes
 
 - Three.js and React Three Fiber are client-only and load on demand on `/3d-design`; the rest of the site does not ship them.
-- With no S3/Upstash env vars set, uploads go to local disk and rate limiting is in-memory (fine for a single local server).
+- With no Blob/S3 env vars set, public uploads go to local disk (development only). Without Upstash, rate-limited production requests fail closed; development uses an in-memory sliding window.
 - `npm run db:reset` wipes the local database and re-seeds it.

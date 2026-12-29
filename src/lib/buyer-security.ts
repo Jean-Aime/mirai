@@ -1,4 +1,12 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  randomInt,
+} from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import QRCode from "qrcode";
 
@@ -25,6 +33,20 @@ export function createBuyerInvitationToken(): string {
 
 export function hashBuyerInvitationToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("base64url");
+}
+
+// One-time account action links (email verification and password reset).
+export const createBuyerActionToken = createBuyerInvitationToken;
+export const hashBuyerActionToken = hashBuyerInvitationToken;
+
+export function createBuyerEmailOtp(): string {
+  return randomInt(1_000_000).toString().padStart(6, "0");
+}
+
+export function hashBuyerEmailOtp(buyerId: string, code: string): string {
+  return createHmac("sha256", keyFor("email-verification-otp"))
+    .update(`${buyerId}\u0000${code.trim()}`, "utf8")
+    .digest("base64url");
 }
 
 export function createTwoFactorUri(email: string, secret: string): string {
