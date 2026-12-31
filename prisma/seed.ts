@@ -135,9 +135,9 @@ async function main() {
         "Compare the 28 one and two bedroom homes and penthouses, with views, floors and prices.",
     },
     {
-      title: "Reserve with 30%",
+      title: "Reserve with 50%",
       description:
-        "Sign the reservation agreement and pay the first 30% milestone to secure your home.",
+        "Sign the reservation agreement and pay the first 50% milestone to secure your home.",
     },
     {
       title: "Follow construction",
@@ -155,7 +155,7 @@ async function main() {
 
 1. Choose your home and confirm availability with your sales advisor.
 2. Sign the reservation agreement, which fixes the unit, the price and the payment schedule.
-3. Pay the **30% reservation milestone** by bank transfer to the project escrow account.
+3. Pay the **50% reservation milestone** by bank transfer to the project escrow account.
 4. Receive your countersigned agreement and the construction payment calendar.
 
 **What is included in the reservation**
@@ -246,7 +246,7 @@ Questions about these terms: sales@almasiresidence.com.`;
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=36+KG+2+Ave,+Kigali,+Rwanda",
     siteLat: SITE_LAT,
     siteLng: SITE_LNG,
-    handoverLabel: "Q3 2028",
+    handoverLabel: "2029",
     developerName: "Soluna Developers",
     contractorName: "Soluna Construction",
     filmUrl: "",
@@ -435,29 +435,29 @@ Questions about these terms: sales@almasiresidence.com.`;
   console.log("  ✓ 14 POIs");
 
   // -------------------------------------------------------------------------
-  // Payment plan — 30 / 30 / 30 / 10
+  // Payment plan — 50 / 20 / 20 / 10
   // -------------------------------------------------------------------------
   const milestones = [
-    { id: "ms-1", orderIndex: 1, percentage: 30, title: "Reservation", subtitle: "Sign the reservation agreement and secure your residence." },
-    { id: "ms-2", orderIndex: 2, percentage: 30, title: "Structure", subtitle: "Paid when the building structure is complete." },
-    { id: "ms-3", orderIndex: 3, percentage: 30, title: "Finishing", subtitle: "Paid as interiors, fittings and facades are completed." },
+    { id: "ms-1", orderIndex: 1, percentage: 50, title: "Reservation", subtitle: "Sign the reservation agreement and secure your residence." },
+    { id: "ms-2", orderIndex: 2, percentage: 20, title: "Structure", subtitle: "Paid when the building structure is complete." },
+    { id: "ms-3", orderIndex: 3, percentage: 20, title: "Finishing", subtitle: "Paid as interiors, fittings and facades are completed." },
     { id: "ms-4", orderIndex: 4, percentage: 10, title: "Handover", subtitle: "Paid at handover, when the keys are yours." },
   ];
   for (const m of milestones) {
     const { id, ...data } = m;
     await prisma.paymentMilestone.upsert({ where: { id }, create: { id, ...data }, update: data });
   }
-  console.log("  ✓ payment plan (30/30/30/10)");
+  console.log("  ✓ payment plan (50/20/20/10)");
 
   // -------------------------------------------------------------------------
   // FAQs — 7 questions
   // -------------------------------------------------------------------------
   const faqs = [
     { id: "faq-1", question: "Who can buy a residence at MIRAI Golf View Apartment?", answer: "MIRAI Golf View Apartment is open to Rwandan citizens, diaspora buyers and international buyers. Our sales team guides you through the ownership and payment process from first enquiry to handover." },
-    { id: "faq-2", question: "What is the payment plan?", answer: "The plan is 30% on reservation, 30% when the structure is complete, 30% at finishing and 10% at handover. Each milestone is confirmed in writing before payment is due." },
-    { id: "faq-3", question: "When will the residences be handed over?", answer: "Handover is planned for Q3 2028. Your sales advisor will confirm the exact handover window for your unit in the reservation agreement." },
+    { id: "faq-2", question: "What is the payment plan?", answer: "The plan is 50% on reservation, 20% when the structure is complete, 20% at finishing and 10% at handover. Each milestone is confirmed in writing before payment is due." },
+    { id: "faq-3", question: "When will the residences be handed over?", answer: "Handover is planned for 2029. Your sales advisor will confirm the exact handover window for your unit in the reservation agreement." },
     { id: "faq-4", question: "Can I buy from abroad?", answer: "Yes. Enquiries, viewings and paperwork can be completed remotely. We arrange live video walkthroughs, accept notarised powers of attorney and work with international bank transfers in USD." },
-    { id: "faq-5", question: "How do I secure a unit?", answer: "A signed reservation agreement and the 30% reservation payment secure your chosen residence. Until both are received, a unit stays marked Available." },
+    { id: "faq-5", question: "How do I secure a unit?", answer: "A signed reservation agreement and the 50% reservation payment secure your chosen residence. Until both are received, a unit stays marked Available." },
     { id: "faq-6", question: "Are there additional costs?", answer: "The quoted price covers the residence as specified. Notary fees, land registration and any optional customisation are confirmed in writing before you reserve." },
     { id: "faq-7", question: "Can I buy a penthouse or combine units?", answer: "PH A and PH B are the two penthouses on the top floor. If you need more space, ask your advisor about combining neighbouring residences where availability allows." },
   ];
@@ -573,7 +573,7 @@ Questions about these terms: sales@almasiresidence.com.`;
       email: "patrick.n@example.com",
       phone: "+250 788 456 789",
       reachBy: "PHONE",
-      notes: "Ready to reserve PH A. Asking about the timing of the 30% milestones.",
+      notes: "Ready to reserve PH A. Asking about the timing of the 50% reservation milestone.",
       unitId: "PH A",
       assignedToId: userIds.SUPER_ADMIN,
       sourcePath: "/3d-design",

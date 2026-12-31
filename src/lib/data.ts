@@ -29,7 +29,7 @@ function isLegacySeedImage(url: string | null | undefined) {
 
 const getCachedSettings = unstable_cache(
   async () => prisma.siteSettings.findUnique({ where: { id: "default" } }),
-  ["almasi-settings"],
+  ["almasi-settings-v4"],
   { tags: [CACHE_TAGS.settings] }
 );
 
@@ -161,7 +161,7 @@ export async function getPois() {
 
 const getCachedMilestones = unstable_cache(
   async () => prisma.paymentMilestone.findMany({ orderBy: { orderIndex: "asc" } }),
-  ["almasi-milestones"],
+  ["almasi-milestones-v2"],
   { tags: [CACHE_TAGS.buying] }
 );
 
@@ -172,7 +172,7 @@ export async function getMilestones() {
 const getCachedPublishedFaqs = unstable_cache(
   async () =>
     prisma.faqItem.findMany({ where: { isPublished: true }, orderBy: { orderIndex: "asc" } }),
-  ["almasi-faqs"],
+  ["almasi-faqs-v2"],
   { tags: [CACHE_TAGS.buying] }
 );
 

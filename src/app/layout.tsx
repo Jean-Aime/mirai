@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · MIRAI Golf View APARTMENT",
   },
   description:
-    "Eighteen two- and three-bedroom apartments and two penthouses in Kimihurura, Kigali. From $290,000 with a 30/30/30/10 payment plan.",
+    "Eighteen two- and three-bedroom apartments and two penthouses in Kimihurura, Kigali. From $290,000 with a 50/20/20/10 payment plan.",
 };
 
 export const viewport: Viewport = {

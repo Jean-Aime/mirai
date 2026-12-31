@@ -31,7 +31,7 @@ export const DEMO_SETTINGS: SiteSettings = {
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=36+KG+2+Ave,+Kigali,+Rwanda",
   siteLat: SITE_LAT,
   siteLng: SITE_LNG,
-  handoverLabel: "Q3 2028",
+  handoverLabel: "2029",
   developerName: "",
   contractorName: "",
   filmUrl: "",
@@ -218,9 +218,9 @@ export const DEMO_POIS: Poi[] = poiSeed.map((poi, sortOrder) => ({
 }));
 
 const milestoneSeed = [
-  { percentage: 30, title: "Reservation", subtitle: "Sign the reservation agreement and secure your residence." },
-  { percentage: 30, title: "Structure", subtitle: "Paid when the building structure is complete." },
-  { percentage: 30, title: "Finishing", subtitle: "Paid as interiors, fittings and facades are completed." },
+  { percentage: 50, title: "Reservation", subtitle: "Sign the reservation agreement and secure your residence." },
+  { percentage: 20, title: "Structure", subtitle: "Paid when the building structure is complete." },
+  { percentage: 20, title: "Finishing", subtitle: "Paid as interiors, fittings and facades are completed." },
   { percentage: 10, title: "Handover", subtitle: "Paid at handover, when the keys are yours." },
 ];
 
@@ -238,11 +238,11 @@ const faqSeed = [
   },
   {
     question: "What is the payment plan?",
-    answer: "The draft plan is 30% on reservation, 30% at structure, 30% at finishing and 10% at handover.",
+    answer: "The draft plan is 50% on reservation, 20% at structure, 20% at finishing and 10% at handover.",
   },
   {
     question: "When will the apartments be handed over?",
-    answer: "The current draft handover target is Q3 2028.",
+    answer: "The current draft handover target is 2029.",
   },
   {
     question: "Can I buy from abroad?",

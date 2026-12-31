@@ -78,7 +78,7 @@ export default async function ContentPage({
         siteLng: settings?.siteLng ?? 30.0886,
       }}
       buying={{
-        handoverLabel: settings?.handoverLabel ?? "Q3 2028",
+        handoverLabel: settings?.handoverLabel ?? "2029",
         buyingSteps: (settings?.buyingSteps as unknown as BuyingStep[]) ?? [],
         reservingCopy: settings?.reservingCopy ?? "",
         buyingAbroadCopy: settings?.buyingAbroadCopy ?? "",

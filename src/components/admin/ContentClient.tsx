@@ -668,7 +668,7 @@ export function ContentClient({
                 <div className="label">Handover label</div>
                 <input
                   className="input"
-                  placeholder="Q3 2028"
+                  placeholder="2029"
                   value={handoverLabel}
                   onChange={(e) => setHandoverLabel(e.target.value)}
                   disabled={!canEdit || busy}

@@ -96,7 +96,7 @@ export default async function HomePage() {
           </h1>
           <p className="fade-up-3 mt-6 max-w-xl text-base leading-relaxed text-[#C9D6E4] sm:text-lg">
             Eighteen two- and three-bedroom residences and two penthouses in the heart of
-            Kimihurura. Panoramic views, hotel-style amenities and a clear 30/30/30/10 payment plan.
+            Kimihurura. Panoramic views, hotel-style amenities and a clear 50/20/20/10 payment plan.
           </p>
           <div className="fade-up-3 mt-8 flex flex-wrap gap-3">
             <Link href="/residences" className="btn btn-gold">
