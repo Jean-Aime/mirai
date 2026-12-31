@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 const DEMO_EMAIL = "demo.buyer@mirai.test";
 const DEMO_RESERVATION_ID = "demo-buyer-reservation";
+const DEMO_BUYER_CODE = "DEMO7X3K";
 
 async function main() {
   if (process.env.BUYER_DEMO_SEED !== "true") {
@@ -41,11 +42,15 @@ async function main() {
     create: {
       email: DEMO_EMAIL,
       name: "MIRAI Demo Buyer",
+      firstName: "MIRAI",
+      lastName: "Demo Buyer",
+      buyerCode: DEMO_BUYER_CODE,
+      source: "Local development fixture",
       passwordHash,
       // Local development fixture only; never seed this account in production.
       emailVerifiedAt: new Date(),
     },
-    update: { emailVerifiedAt: new Date() },
+    update: { emailVerifiedAt: new Date(), buyerCode: DEMO_BUYER_CODE },
     select: { id: true },
   });
 
@@ -56,11 +61,23 @@ async function main() {
         id: DEMO_RESERVATION_ID,
         buyerId: buyer.id,
         residenceId: residence.id,
-        status: "UNDER_REVIEW",
+        status: "PLEDGE_CREATED",
         priceUsd,
       },
       update: {},
       select: { id: true, residenceId: true },
+    });
+
+    await transaction.buyerCaseStatusHistory.upsert({
+      where: { id: "demo-buyer-history-pledge" },
+      create: {
+        id: "demo-buyer-history-pledge",
+        reservationId: reservation.id,
+        toStatus: "PLEDGE_CREATED",
+        changedByBuyerId: buyer.id,
+        reason: "Demo fixture: email verified — commitment created",
+      },
+      update: {},
     });
 
     await transaction.buyerActivity.upsert({
@@ -90,7 +107,8 @@ async function main() {
   console.log("Seeded local buyer portal demo data.");
   console.log(`Buyer sign-in: ${DEMO_EMAIL}`);
   console.log("Initial password: use BUYER_SEED_PASSWORD from your local .env");
-  console.log("Enroll authenticator-app two-factor authentication after signing in.");
+  console.log(`Demo Buyer ID (PDF password in the demo fixture): ${DEMO_BUYER_CODE}`);
+  console.log("Configure company, bank and legal documents in /admin/buyers/settings before generating letters.");
 }
 
 main()

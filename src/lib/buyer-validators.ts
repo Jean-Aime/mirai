@@ -1,35 +1,49 @@
 import { z } from "zod";
-import { CASE_STATUSES } from "./buyer-workflow";
+import { CASE_STATUSES, KYC_DOCUMENT_TYPES } from "./buyer-workflow";
+import { decodeSignaturePng } from "./buyer-security";
 
 export const strongPasswordSchema = z
   .string()
   .min(12, "Use at least 12 characters.")
   .max(72, "Use at most 72 characters.")
   .refine((value) => Buffer.byteLength(value, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes.")
-  .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), "Use at least one letter and one number.");
+  .refine(
+    (value) => /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value),
+    "Use at least one uppercase letter, one lowercase letter, a number and a special character."
+  );
 
 const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address.").max(160);
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "This link is not valid.");
+const namePartSchema = z.string().trim().min(1, "This field is required.").max(60);
+const requiredShortText = (label: string, max = 120) =>
+  z.string().trim().min(1, `${label} is required.`).max(max);
+const optionalText = (max = 200) => z.string().trim().max(max).optional().or(z.literal(""));
 
 export const buyerRegisterSchema = z
   .object({
-    name: z.string().trim().min(2, "Enter your full name.").max(100),
+    firstName: namePartSchema,
+    lastName: namePartSchema,
     email: emailSchema,
+    phone: z.string().trim().min(5, "Enter your phone number.").max(40),
+    country: z.string().trim().min(2, "Enter your country of residence.").max(80),
     password: strongPasswordSchema,
-    phone: z.string().trim().max(40).optional().or(z.literal("")),
-    country: z.string().trim().max(80).optional().or(z.literal("")),
+    confirmPassword: z.string(),
+    residenceId: z.string().trim().min(1, "Choose a residence of interest.").max(16),
+    source: z.enum(["YOUTUBE", "FRIEND_FAMILY", "TELEGRAM", "WHATSAPP", "LINKEDIN", "OTHER"]),
+    sourceOther: optionalText(120),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["confirmPassword"],
+        message: "The passwords do not match.",
+      });
+    }
+  });
 
 export const buyerEmailSchema = z.object({ email: emailSchema }).strict();
-
-export const buyerEmailOtpSchema = z
-  .object({
-    email: emailSchema,
-    code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
-  })
-  .strict();
-
 export const buyerTokenSchema = z.object({ token: tokenSchema }).strict();
 
 export const buyerPasswordResetSchema = z
@@ -43,61 +57,62 @@ export const buyerLoginSchema = z
   })
   .strict();
 
-export const buyerCaseUpdateSchema = z
+export const buyerProfileSchema = z
   .object({
-    name: z.string().trim().min(2, "Enter your full name.").max(100).optional(),
+    firstName: namePartSchema,
+    lastName: namePartSchema,
     phone: z.string().trim().max(40).nullable().optional(),
     country: z.string().trim().max(80).nullable().optional(),
-    residenceId: z.string().trim().max(16).nullable().optional(),
-    submit: z.boolean().optional(),
   })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, "No changes were supplied.");
-
-export const buyerCaseRespondSchema = z
-  .object({ body: z.string().trim().min(2, "Write a message first.").max(4000) })
   .strict();
 
-const documentFormatSchema = z.enum(["pdf", "jpg", "jpeg", "png"]);
-const documentTypeSchema = z.enum([
-  "IDENTITY",
-  "PROOF_OF_ADDRESS",
-  "AGREEMENT",
-  "PAYMENT_RECEIPT",
-  "OTHER",
-]);
+export const residenceChangeSchema = z
+  .object({ residenceId: z.string().trim().min(1, "Choose a residence.").max(16) })
+  .strict();
 
-export const documentRequirementCreateSchema = z
+export const kycDocumentTypeSchema = z.enum(KYC_DOCUMENT_TYPES);
+export const kycUploadMetaSchema = z.object({ documentType: kycDocumentTypeSchema }).strict();
+
+const signatureDataUrlSchema = z
+  .string()
+  .min(40, "Draw your signature first.")
+  .max(600_000, "The signature image is too large.")
+  .refine((value) => value.startsWith("data:image/png;base64,"), "Signature must be a PNG image.")
+  .refine((value) => {
+    try {
+      const bytes = decodeSignaturePng(value);
+      if (bytes.length < 40 || bytes.length > 300_000) return false;
+      // PNG signature: 89 50 4E 47 0D 0A 1A 0A
+      return bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    } catch {
+      return false;
+    }
+  }, "Draw a valid signature on the signing pad.");
+
+export const agreementSignSchema = z
   .object({
-    key: z
+    firstName: namePartSchema,
+    lastName: namePartSchema,
+    signature: signatureDataUrlSchema,
+    agreed: z.literal(true, {
+      errorMap: () => ({ message: "Confirm that you read the reservation agreement before signing." }),
+    }),
+  })
+  .strict();
+
+export const commitmentLetterSchema = z
+  .object({
+    code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit verification code."),
+    firstName: namePartSchema,
+    lastName: namePartSchema,
+    nationality: requiredShortText("Nationality", 80),
+    documentType: z.enum(["Passport", "National ID", "Driving licence", "Other"]),
+    idNumber: requiredShortText("ID number", 60),
+    expectedFundingDate: z
       .string()
       .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9-]{2,40}$/, "Use lowercase letters, digits and dashes."),
-    type: documentTypeSchema,
-    title: z.string().trim().min(2).max(120),
-    reason: z.string().trim().min(2).max(1000),
-    allowedFormats: z.array(documentFormatSchema).min(1).max(4).default(["pdf", "jpg", "jpeg", "png"]),
-    maxSizeMb: z.number().int().min(1).max(25).default(10),
-    isActive: z.boolean().default(true),
-    sortOrder: z.number().int().min(0).max(999).optional().default(0),
-  })
-  .strict();
-
-export const documentRequirementUpdateSchema = documentRequirementCreateSchema
-  .partial()
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, "No changes were supplied.");
-
-export const documentRequestCreateSchema = z
-  .object({
-    requirementId: z.string().trim().min(1).max(40).optional(),
-    type: documentTypeSchema.optional(),
-    title: z.string().trim().min(2).max(120).optional(),
-    reason: z.string().trim().min(2).max(1000).optional(),
-    allowedFormats: z.array(documentFormatSchema).min(1).max(4).optional(),
-    maxSizeMb: z.number().int().min(1).max(25).optional(),
-    staffNote: z.string().trim().max(1000).optional().nullable(),
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the expected funding date as YYYY-MM-DD."),
+    signature: signatureDataUrlSchema,
   })
   .strict();
 
@@ -108,7 +123,7 @@ export const caseNoteSchema = z
   })
   .strict();
 
-export const caseTransitionSchema = z
+export const staffTransitionSchema = z
   .object({
     status: z.enum(CASE_STATUSES),
     reason: z.string().trim().max(1000).optional().nullable(),
@@ -118,55 +133,108 @@ export const caseTransitionSchema = z
 export const caseSettingsSchema = z
   .object({
     assignedToId: z.string().trim().min(1).max(40).nullable().optional(),
-    paymentEvidenceEnabled: z.boolean().optional(),
     nextStep: z.string().trim().max(300).nullable().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, "No changes were supplied.");
 
-export const paymentEvidenceSchema = z
+export const kycReviewSchema = z
   .object({
-    amountUsd: z.number().int().positive("Enter the amount you paid.").max(100_000_000),
-    receiptReference: z.string().trim().max(120).optional().or(z.literal("")),
-    note: z.string().trim().max(1000).optional().or(z.literal("")),
-    documentId: z.string().trim().min(1).max(40).optional(),
-  })
-  .strict()
-  .refine((data) => Boolean(data.receiptReference) || Boolean(data.documentId), "Add a payment reference or upload a receipt first.");
-
-export const paymentReviewSchema = z
-  .object({
-    action: z.enum(["CONFIRM", "REJECT"]),
-    reason: z.string().trim().max(1000).optional().nullable(),
-    verifiedAmountUsd: z.number().int().positive().max(100_000_000).optional(),
-    receiptReference: z.string().trim().max(120).optional().nullable(),
-  })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (data.action === "REJECT" && !data.reason) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["reason"],
-        message: "Explain why the reported payment was rejected.",
-      });
-    }
-  });
-
-export const buyerDocumentReviewSchema = z
-  .object({
-    status: z.enum(["APPROVED", "NEEDS_ACTION", "AVAILABLE"]),
+    status: z.enum(["APPROVED", "NEEDS_ACTION", "REJECTED"]),
     note: z.string().trim().max(1000).optional().nullable(),
   })
   .strict();
 
-export const documentRequestUpdateSchema = z
-  .object({ status: z.enum(["CANCELLED"]) })
+export const paymentProofReviewSchema = z
+  .object({
+    action: z.enum(["CONFIRM", "NEEDS_ACTION"]),
+    note: z.string().trim().max(1000).optional().nullable(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.action === "NEEDS_ACTION" && !data.note) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["note"],
+        message: "Explain what is wrong with the payment proof.",
+      });
+    }
+  });
+
+export const programSettingsSchema = z
+  .object({
+    companyName: z.string().trim().max(160),
+    companyRegistration: z.string().trim().max(120),
+    companyAddress: z.string().trim().max(240),
+    companyContact: z.string().trim().max(200),
+    companySignatoryName: z.string().trim().max(120),
+    companySignatoryTitle: z.string().trim().max(120),
+    companySealText: z.string().trim().max(200),
+    instrumentDescription: z.string().trim().max(300),
+    purposeOfFunds: z.string().trim().max(400),
+    bankBeneficiaryName: z.string().trim().max(160),
+    bankName: z.string().trim().max(160),
+    bankAccountNumber: z.string().trim().max(80),
+    bankSwiftCode: z.string().trim().max(40),
+    bankRoutingNumber: z.string().trim().max(40),
+    bankReferenceMemo: z.string().trim().max(120),
+    agreementTemplate: z.string().max(80_000),
+    kycRequiredBeforeApproval: z.boolean(),
+    legalReviewComplete: z.boolean(),
+    legalReackPolicy: z.enum(["ON_UPDATE", "NONE"]).optional(),
+  })
   .strict();
 
-export const buyerProfileSchema = z
+export const legalDocumentMetaSchema = z
   .object({
-    name: z.string().trim().min(2).max(100),
-    phone: z.string().trim().max(40).optional().nullable(),
-    country: z.string().trim().max(80).optional().nullable(),
+    title: z.string().trim().min(2, "Enter a document title.").max(120),
+    description: z.string().trim().max(500).optional().nullable(),
+    category: z.enum(["LEGAL", "POLICY", "TERMS", "PRIVACY", "OTHER"]).optional(),
+    effectiveAt: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || !Number.isNaN(new Date(value).getTime()),
+        "Enter a valid effective date."
+      )
+      .optional()
+      .nullable(),
+    sortOrder: z.number().int().min(0).max(999).optional(),
+    isActive: z.boolean().optional(),
+    replaceDocumentId: z.string().trim().min(1).max(60).optional(),
+  })
+  .strict();
+
+export const legalDocumentCreateSchema = legalDocumentMetaSchema;
+export const legalDocumentUpdateSchema = legalDocumentMetaSchema
+  .omit({ replaceDocumentId: true })
+  .partial()
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, "No changes were supplied.");
+
+export const paymentProofMetaSchema = z
+  .object({
+    amountUsd: z.coerce
+      .number()
+      .int("Enter the amount in whole US dollars.")
+      .positive("Enter the amount you sent.")
+      .max(1_000_000_000),
+    paymentDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the payment date as YYYY-MM-DD."),
+    transactionReference: z
+      .string()
+      .trim()
+      .min(3, "Enter the bank transaction reference.")
+      .max(120),
+  })
+  .strict();
+
+export const agreementTemplateDraftSchema = z
+  .object({
+    title: z.string().trim().min(2).max(120).optional(),
+    body: z.string().min(100, "The agreement template is too short.").max(80_000),
+    notes: z.string().trim().max(500).optional().nullable(),
   })
   .strict();

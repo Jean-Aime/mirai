@@ -2,26 +2,49 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { REFERRAL_SOURCES } from "@/lib/buyer-workflow";
 
-export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean; configIssues: string[] }) {
-  const [name, setName] = useState("");
+export interface RegisterResidenceOption {
+  id: string;
+  label: string;
+  priceUsd: number;
+}
+
+function money(amount: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+}
+
+export function BuyerRegisterForm({
+  enabled,
+  configIssues,
+  residences,
+}: {
+  enabled: boolean;
+  configIssues: string[];
+  residences: RegisterResidenceOption[];
+}) {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState("");
+  const [residenceId, setResidenceId] = useState("");
+  const [source, setSource] = useState("");
+  const [sourceOther, setSourceOther] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-  const [verificationCode, setVerificationCode] = useState("");
-  const [devVerifyCode, setDevVerifyCode] = useState<string | null>(null);
-  const [emailVerified, setEmailVerified] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
+
+  const selectedResidence = residences.find((item) => item.id === residenceId) ?? null;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSubmittedEmail(null);
-    setDevVerifyCode(null);
+    if (!enabled) return;
     if (password !== confirm) {
       setError("The passwords do not match.");
       return;
@@ -31,18 +54,31 @@ export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean;
       const response = await fetch("/api/account/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, country, password }),
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          phone,
+          country,
+          residenceId,
+          source,
+          sourceOther: source === "OTHER" ? sourceOther : "",
+          password,
+          confirmPassword: confirm,
+        }),
       });
       const result = (await response.json()) as {
         error?: string;
-        devVerifyCode?: string;
+        message?: string;
+        devVerifyUrl?: string;
       };
       if (!response.ok) {
         setError(result.error ?? "Registration could not be completed.");
         return;
       }
       setSubmittedEmail(email.trim().toLowerCase());
-      setDevVerifyCode(result.devVerifyCode ?? null);
+      setNotice(result.message ?? "Check your email for the verification link.");
+      setDevVerifyUrl(result.devVerifyUrl ?? null);
       setPassword("");
       setConfirm("");
     } catch {
@@ -52,34 +88,12 @@ export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean;
     }
   }
 
-  async function verifyEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const response = await fetch("/api/account/email/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: submittedEmail, code: verificationCode }),
-      });
-      const result = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) {
-        setError(result.error ?? "That code could not be verified. Check it and try again.");
-        return;
-      }
-      setEmailVerified(true);
-      setError(null);
-    } catch {
-      setError("Verification could not be completed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function resendCode() {
+  async function resend() {
     if (!submittedEmail) return;
-    setError(null);
     setBusy(true);
+    setError(null);
+    setNotice(null);
+    setDevVerifyUrl(null);
     try {
       const response = await fetch("/api/account/email/resend", {
         method: "POST",
@@ -88,16 +102,17 @@ export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean;
       });
       const result = (await response.json()) as {
         error?: string;
-        devVerifyCode?: string;
+        message?: string;
+        devVerifyUrl?: string;
       };
       if (!response.ok) {
-        setError(result.error ?? "A new code could not be sent. Please try again.");
+        setError(result.error ?? "A new verification link could not be sent.");
         return;
       }
-      setDevVerifyCode(result.devVerifyCode ?? null);
-      setVerificationCode("");
+      setNotice(result.message ?? "If an unverified account exists, we sent a new verification link.");
+      setDevVerifyUrl(result.devVerifyUrl ?? null);
     } catch {
-      setError("A new code could not be sent. Please try again.");
+      setError("A new verification link could not be sent. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -106,18 +121,15 @@ export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean;
   if (!enabled) {
     return (
       <>
-        <p className="eyebrow">MIRAI ACCOUNT</p>
-        <h1 className="display mt-1.5 text-2xl text-white sm:text-3xl">Create your account</h1>
-        <p className="mt-1.5 hidden text-sm leading-5 text-[#9FB3C8] sm:block">
-          Verify your email, complete your profile and track your case online.
-        </p>
+        <p className="eyebrow">MIRAI BUYER PORTAL</p>
+        <h1 className="display mt-1.5 text-2xl text-white sm:text-3xl">Register your interest</h1>
         <div className="mt-7 rounded-xl border border-[#C9A45C]/25 bg-[#C9A45C]/5 p-4 text-sm leading-6 text-[#E7D3A8]">
           <p className="font-medium">Registration is unavailable until configuration is complete.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
-            {configIssues.length ? (
-              configIssues.map((issue) => <li key={issue}>{issue}</li>)
-            ) : (
-              <li>Registration is not enabled in this environment.</li>
+            {(configIssues.length ? configIssues : ["Registration is not enabled in this environment."]).map(
+              (issue) => (
+                <li key={issue}>{issue}</li>
+              )
             )}
           </ul>
         </div>
@@ -125,115 +137,173 @@ export function BuyerRegisterForm({ enabled, configIssues }: { enabled: boolean;
     );
   }
 
+  if (submittedEmail) {
+    return (
+      <>
+        <p className="eyebrow">EMAIL VERIFICATION</p>
+        <h1 className="display mt-1.5 text-2xl text-white sm:text-3xl">Check your email</h1>
+        <section className="mt-4 space-y-4 rounded-2xl border border-white/10 bg-[#0D1D2B] p-4">
+          <p className="text-sm leading-6 text-[#C6D3E0]">
+            We sent a verification link to <span className="font-medium text-white">{submittedEmail}</span>. Open the
+            link within 24 hours. After verification, sign in to the buyer portal where your commitment is ready, then
+            read the legal documents, complete the KYC step, sign your reservation agreement and upload payment proof
+            after staff approval.
+          </p>
+          {notice && (
+            <p role="status" className="rounded-xl border border-[#136F48]/50 bg-[#136F48]/10 p-3 text-sm text-[#B6E3C9]">
+              {notice}
+            </p>
+          )}
+          {devVerifyUrl && (
+            <p className="break-all text-xs text-[#9FB3C8]">
+              Local development verification link:{" "}
+              <Link href={devVerifyUrl} className="text-[#E7D3A8] underline hover:text-white">
+                {devVerifyUrl}
+              </Link>
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-[#FFB4B4]">
+              {error}
+            </p>
+          )}
+          <button type="button" className="btn btn-gold w-full" onClick={() => void resend()} disabled={busy}>
+            {busy ? "Sending..." : "Send a new verification link"}
+          </button>
+          <p className="text-center text-xs leading-5 text-[#8CA3BA]">
+            Wrong email?{" "}
+            <button
+              type="button"
+              className="text-[#E7D3A8] underline hover:text-white"
+              onClick={() => {
+                setSubmittedEmail(null);
+                setNotice(null);
+                setDevVerifyUrl(null);
+                setError(null);
+              }}
+            >
+              Edit registration
+            </button>{" "}
+            or{" "}
+            <Link href="/account/login" className="text-[#E7D3A8] hover:text-white">
+              sign in
+            </Link>
+            .
+          </p>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
-      <p className="eyebrow">{submittedEmail ? "EMAIL VERIFICATION" : "MIRAI ACCOUNT"}</p>
-      <h1 className="display mt-1.5 text-2xl text-white sm:text-3xl">
-        {submittedEmail ? (emailVerified ? "Email verified" : "Verify your email") : "Create your account"}
-      </h1>
-      {!submittedEmail && (
-        <p className="mt-1.5 hidden text-sm leading-5 text-[#9FB3C8] sm:block">
-          Verify your email, complete your profile and track your case online.
+      <p className="eyebrow">MIRAI BUYER PORTAL</p>
+      <h1 className="display mt-1.5 text-2xl text-white sm:text-3xl">Register your interest</h1>
+      <p className="mt-1.5 text-sm leading-6 text-[#9FB3C8]">
+        All fields are required. Choose an available residence. The amount shown for that residence is your committed
+        amount and can be changed before staff approval.
+      </p>
+      <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">First name *</span>
+            <input className="input" autoComplete="given-name" required maxLength={60} value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={busy} />
+          </label>
+          <label className="block">
+            <span className="label">Last name *</span>
+            <input className="input" autoComplete="family-name" required maxLength={60} value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={busy} />
+          </label>
+          <label className="block">
+            <span className="label">Email address *</span>
+            <input className="input" type="email" autoComplete="email" required maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
+          </label>
+          <label className="block">
+            <span className="label">Phone number *</span>
+            <input className="input" type="tel" autoComplete="tel" required minLength={5} maxLength={40} placeholder="+250 7xx..." value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busy} />
+          </label>
+          <label className="block">
+            <span className="label">Country of residence *</span>
+            <input className="input" autoComplete="country-name" required minLength={2} maxLength={80} value={country} onChange={(e) => setCountry(e.target.value)} disabled={busy} />
+          </label>
+          <label className="block">
+            <span className="label">Residence of interest *</span>
+            <select className="input" required value={residenceId} onChange={(e) => setResidenceId(e.target.value)} disabled={busy}>
+              <option value="">Choose an available residence</option>
+              {residences.map((residence) => (
+                <option key={residence.id} value={residence.id}>
+                  {residence.id} — {residence.label} — {money(residence.priceUsd)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {residenceId && selectedResidence && (
+          <div className="rounded-xl border border-[#C9A45C]/25 bg-[#C9A45C]/5 p-3 text-sm text-[#E7D3A8]">
+            Committed amount for {selectedResidence.id}: <strong>{money(selectedResidence.priceUsd)} USD</strong>. You
+            can change the residence (and amount) before staff approval.
+          </div>
+        )}
+        {residences.length === 0 && (
+          <p className="rounded-xl border border-[#FF6B6B]/25 bg-[#FF6B6B]/5 p-3 text-sm text-[#FFB4B4]">
+            No residence is currently available for online registration. Please contact the MIRAI team.
+          </p>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">How did you hear about us? *</span>
+            <select className="input" required value={source} onChange={(e) => setSource(e.target.value)} disabled={busy}>
+              <option value="">Select one</option>
+              {REFERRAL_SOURCES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {source === "OTHER" && (
+            <label className="block">
+              <span className="label">Tell us more *</span>
+              <input className="input" required maxLength={120} value={sourceOther} onChange={(e) => setSourceOther(e.target.value)} disabled={busy} />
+            </label>
+          )}
+          <label className="block">
+            <span className="label">Password *</span>
+            <input className="input" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+            <span className="mt-1 block text-[11px] leading-4 text-[#8CA3BA]">
+              At least 12 characters with an uppercase letter, a lowercase letter, a number and a special character.
+            </span>
+          </label>
+          <label className="block">
+            <span className="label">Confirm password *</span>
+            <input className="input" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={confirm} onChange={(e) => setConfirm(e.target.value)} disabled={busy} />
+          </label>
+        </div>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-[#FF6B6B]/25 bg-[#FF6B6B]/5 p-3 text-sm text-[#FFB4B4]">
+            {error}
+          </p>
+        )}
+        <button className="btn btn-gold w-full" type="submit" disabled={busy || residences.length === 0}>
+          {busy ? "Submitting..." : "Submit registration"}
+        </button>
+        <p className="text-xs leading-5 text-[#8CA3BA]">
+          Submitting this form expresses your intent to proceed. It is not a final commitment: you must verify your
+          email, read the legal documents, complete the KYC step, sign your reservation agreement, and receive staff
+          approval before sending any wire payment. No residence is reserved by registering.{" "}
+          <Link href="/privacy" className="text-[#E7D3A8] hover:text-white">
+            Privacy
+          </Link>
         </p>
-      )}
-      {submittedEmail ? (
-        emailVerified ? (
-          <section className="mt-4 space-y-4 rounded-2xl border border-[#136F48]/50 bg-[#136F48]/10 p-4">
-            <p className="text-sm leading-6 text-[#B6E3C9]">
-              Your email is verified. You can now sign in to your account.
-            </p>
-            <Link className="btn btn-gold w-full" href="/account/login?verified=1">
-              Sign in
-            </Link>
-          </section>
-        ) : (
-          <section className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-[#0D1D2B] p-4">
-            <p className="text-sm text-[#C6D3E0]">
-              Enter the 6-digit code sent to <span className="font-medium text-white">{submittedEmail}</span>.
-            </p>
-            <form onSubmit={verifyEmail} className="space-y-3">
-              <label className="block">
-                <span className="label">Verification code</span>
-                <input
-                  className="input text-center text-lg tracking-[0.35em]"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  placeholder="000000"
-                  required
-                  value={verificationCode}
-                  onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  disabled={busy}
-                />
-              </label>
-              {devVerifyCode && (
-                <p className="text-xs text-[#9FB3C8]">
-                  Local development code: <strong className="tracking-widest text-[#E7D3A8]">{devVerifyCode}</strong>
-                </p>
-              )}
-              {error && <p role="alert" className="text-sm text-[#FFB4B4]">{error}</p>}
-              <button className="btn btn-gold w-full" type="submit" disabled={busy || verificationCode.length !== 6}>
-                {busy ? "Verifying..." : "Verify email"}
-              </button>
-            </form>
-            <button className="w-full py-2 text-sm text-[#E7D3A8] hover:text-white" type="button" onClick={resendCode} disabled={busy}>
-              {busy ? "Please wait..." : "Send a new code"}
-            </button>
-          </section>
-        )
-      ) : (
-    <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Full name</span>
-          <input className="input" autoComplete="name" placeholder="Your full name" required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
-        </label>
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Email</span>
-          <input className="input" type="email" autoComplete="email" placeholder="name@site.com" required maxLength={160} value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} />
-        </label>
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Phone · optional</span>
-          <input className="input" type="tel" autoComplete="tel" placeholder="+250 7xx..." maxLength={40} value={phone} onChange={(event) => setPhone(event.target.value)} disabled={busy} />
-        </label>
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Country · optional</span>
-          <input className="input" autoComplete="country-name" placeholder="Rwanda" maxLength={80} value={country} onChange={(event) => setCountry(event.target.value)} disabled={busy} />
-        </label>
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Password</span>
-          <input className="input" type="password" autoComplete="new-password" placeholder="12+ characters" required minLength={12} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} />
-        </label>
-        <label className="block">
-          <span className="label !mb-1 !text-[10px] !leading-4 !tracking-[0.06em] sm:!text-[11px] sm:!tracking-[0.12em]">Confirm password</span>
-          <input className="input" type="password" autoComplete="new-password" placeholder="Re-enter" required minLength={12} maxLength={72} value={confirm} onChange={(event) => setConfirm(event.target.value)} disabled={busy} />
-        </label>
-      </div>
-      <p className="text-[10px] leading-4 text-[#8CA3BA] sm:text-[11px]">
-        Verify your email before signing in. Passwords must be 12–72 characters with at least one letter and one number.
-      </p>
-      {error && (
-        <p role="alert" className="rounded-xl border border-[#FF6B6B]/25 bg-[#FF6B6B]/5 p-3 text-sm text-[#FFB4B4]">
-          {error}
+        <p className="text-center text-sm text-[#9FB3C8]">
+          Already registered?{" "}
+          <Link className="text-[#E7D3A8] hover:text-white" href="/account/login">
+            Sign in
+          </Link>
         </p>
-      )}
-      <button className="btn btn-gold w-full" type="submit" disabled={busy}>
-        {busy ? "Creating account..." : "Create account"}
-      </button>
-      <p className="text-center text-[10px] leading-4 text-[#8CA3BA] sm:text-[11px]">
-        Registration starts a draft case; it does not verify identity, reserve a home, approve a purchase or transfer ownership.{" "}
-        <Link href="/privacy" className="text-[#E7D3A8] hover:text-white">Privacy</Link>
-      </p>
-      <p className="text-center text-sm text-[#9FB3C8]">
-        Already registered?{" "}
-        <Link className="text-[#E7D3A8] hover:text-white" href="/account/login">
-          Sign in
-        </Link>
-      </p>
-    </form>
-      )}
+      </form>
     </>
   );
 }

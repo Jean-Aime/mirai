@@ -114,8 +114,6 @@ export function UnifiedLoginForm() {
         <Link className="text-[#E7D3A8] hover:text-white" href="/account/register">Create an account</Link>
         <span aria-hidden="true">·</span>
         <Link className="text-[#E7D3A8] hover:text-white" href="/account/forgot-password">Forgot password?</Link>
-        <span aria-hidden="true">·</span>
-        <Link className="text-[#E7D3A8] hover:text-white" href="/account/verify-email">Resend verification</Link>
       </div>
     </section>
   );

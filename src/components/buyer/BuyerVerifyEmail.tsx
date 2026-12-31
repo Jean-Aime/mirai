@@ -7,10 +7,9 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
   const [state, setState] = useState<"idle" | "working" | "done" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
-  const [devVerifyCode, setDevVerifyCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [devVerifyUrl, setDevVerifyUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !enabled) return;
@@ -26,7 +25,7 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
         if (cancelled) return;
         if (!response.ok) {
           setState("error");
-          setMessage(result.error ?? "This verification link could not be used.");
+          setMessage(result.error ?? "This verification link is invalid or has expired.");
           return;
         }
         setState("done");
@@ -43,52 +42,30 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
     };
   }, [token, enabled]);
 
-  async function sendCode(event: FormEvent<HTMLFormElement>) {
+  async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage(null);
-    setDevVerifyCode(null);
+    setResendMessage(null);
+    setDevVerifyUrl(null);
     try {
       const response = await fetch("/api/account/email/resend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const result = (await response.json()) as { message?: string; error?: string; devVerifyCode?: string };
+      const result = (await response.json()) as {
+        message?: string;
+        error?: string;
+        devVerifyUrl?: string;
+      };
       if (!response.ok) {
-        setMessage(result.error ?? "A verification code could not be sent.");
+        setResendMessage(result.error ?? "A verification link could not be sent.");
         return;
       }
-      setCodeSent(true);
-      setCode("");
-      setDevVerifyCode(result.devVerifyCode ?? null);
-      setMessage(result.message ?? "If an unverified account exists, we sent a verification code.");
+      setResendMessage(result.message ?? "If an unverified account exists, we sent a new verification link.");
+      setDevVerifyUrl(result.devVerifyUrl ?? null);
     } catch {
-      setMessage("A verification code could not be sent. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const response = await fetch("/api/account/email/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code }),
-      });
-      const result = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) {
-        setMessage(result.error ?? "That code could not be verified.");
-        return;
-      }
-      setState("done");
-      setMessage(result.message ?? "Your email address is verified.");
-    } catch {
-      setMessage("Verification could not be completed. Please try again.");
+      setResendMessage("A verification link could not be sent. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -103,7 +80,7 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
   }
 
   return (
-    <div className="mt-7 space-y-5">
+    <div className="mt-5 space-y-5">
       {token && (
         <div
           role="status"
@@ -116,67 +93,66 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
           }`}
         >
           {state === "working" && "Verifying your email address..."}
-          {(state === "done" || state === "error") && message}
           {state === "idle" && "Verification link"}
+          {state === "done" && (
+            <>
+              <strong className="block text-base font-semibold text-white">Email Verified</strong>
+              <span>Your email has been verified. You can now sign in.</span>
+              <span className="mt-1 block text-xs text-[#B6E3C9]">
+                After sign-in, your commitment is ready: read the legal documents, complete or skip KYC, sign your
+                reservation agreement and wait for staff review.
+              </span>
+            </>
+          )}
+          {state === "error" && message}
         </div>
       )}
+
       {state === "done" ? (
         <Link href="/account/login?verified=1" className="btn btn-gold w-full">
-          Continue to sign in
+          Sign In
         </Link>
       ) : (
-        <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0D1D2B] p-5">
-          <form onSubmit={sendCode} className="space-y-3">
-            <label className="block">
-              <span className="label">Email</span>
-              <input
-                className="input"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
-              />
-            </label>
-            <button className="btn btn-ghost w-full" type="submit" disabled={busy}>
-              {busy ? "Sending..." : codeSent ? "Send a new code" : "Send verification code"}
-            </button>
-          </form>
-          {codeSent && (
-            <form onSubmit={verifyCode} className="space-y-3">
-              <label className="block">
-                <span className="label">6-digit verification code</span>
-                <input
-                  className="input text-center text-lg tracking-[0.35em]"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  placeholder="000000"
-                  required
-                  value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  disabled={busy}
-                />
-              </label>
-              {devVerifyCode && (
-                <p className="text-xs text-[#9FB3C8]">
-                  Local development code: <strong className="tracking-widest text-[#E7D3A8]">{devVerifyCode}</strong>
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0D1D2B] p-4">
+          {state !== "working" && (
+            <>
+              <p className="text-sm leading-6 text-[#C6D3E0]">
+                {token
+                  ? "This link could not be used. Enter your email address to receive a new 24-hour verification link."
+                  : "Open the verification link from your email. If it expired, enter your email address to receive a new 24-hour link."}
+              </p>
+              <form onSubmit={resend} className="space-y-3">
+                <label className="block">
+                  <span className="label">Email</span>
+                  <input
+                    className="input"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    disabled={busy}
+                  />
+                </label>
+                <button className="btn btn-ghost w-full" type="submit" disabled={busy}>
+                  {busy ? "Sending..." : "Send a new verification link"}
+                </button>
+              </form>
+              {resendMessage && (
+                <p role="status" className="text-sm leading-6 text-[#B6E3C9]">
+                  {resendMessage}
                 </p>
               )}
-              <button className="btn btn-gold w-full" type="submit" disabled={busy || code.length !== 6}>
-                Verify email
-              </button>
-            </form>
-          )}
-          {message && !token && (
-            <p role="status" className="text-sm text-[#B6E3C9]">{message}</p>
-          )}
-          {message && token && state === "error" && (
-            <p role="alert" className="text-sm text-[#FFB4B4]">{message}</p>
+              {devVerifyUrl && (
+                <p className="break-all text-xs text-[#9FB3C8]">
+                  Local development verification link:{" "}
+                  <Link href={devVerifyUrl} className="text-[#E7D3A8] underline hover:text-white">
+                    {devVerifyUrl}
+                  </Link>
+                </p>
+              )}
+            </>
           )}
         </div>
       )}
@@ -187,7 +163,7 @@ export function BuyerVerifyEmail({ token, enabled }: { token: string; enabled: b
         </Link>{" "}
         or{" "}
         <Link className="text-[#E7D3A8] hover:text-white" href="/account/register">
-          create an account
+          register
         </Link>
         .
       </p>

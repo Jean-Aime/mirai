@@ -13,6 +13,12 @@ import {
   type UnitType,
 } from "@prisma/client";
 import { haversineMeters } from "../src/lib/geo";
+import {
+  DEFAULT_AGREEMENT_TEMPLATE,
+  DEFAULT_COMPANY_NAME,
+  DEFAULT_INSTRUMENT,
+  DEFAULT_PURPOSE_OF_FUNDS,
+} from "../src/lib/buyer-program";
 
 const prisma = new PrismaClient();
 const SITE_LAT = -1.9448;
@@ -652,6 +658,21 @@ Questions about these terms: sales@almasiresidence.com.`;
     });
   }
   console.log("  ✓ 3 default buyer document requirements");
+
+  // Buyer commitment program settings: safe DRAFT defaults. Company and bank
+  // fields stay empty until MIRAI staff enter verified values in /admin/buyers/settings.
+  await prisma.buyerPortalSettings.upsert({
+    where: { id: "default" },
+    create: {
+      id: "default",
+      companyName: DEFAULT_COMPANY_NAME,
+      instrumentDescription: DEFAULT_INSTRUMENT,
+      purposeOfFunds: DEFAULT_PURPOSE_OF_FUNDS,
+      agreementTemplate: DEFAULT_AGREEMENT_TEMPLATE,
+    },
+    update: {},
+  });
+  console.log("  ✓ buyer program settings (DRAFT defaults; configure company, bank and legal documents in admin)");
 
   console.log("\nSeed complete.");
   console.log("Admin panel:  /admin/login");

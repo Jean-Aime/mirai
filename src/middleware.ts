@@ -100,7 +100,6 @@ export async function middleware(req: NextRequest) {
   const isBuyerPublicApi =
     pathname === "/api/account/register" ||
     pathname === "/api/account/email/verify" ||
-    pathname === "/api/account/email/verify-otp" ||
     pathname === "/api/account/email/resend" ||
     pathname === "/api/account/password/forgot" ||
     pathname === "/api/account/password/reset" ||
@@ -156,12 +155,10 @@ export async function middleware(req: NextRequest) {
 
   if (isBuyerPublicApi) return NextResponse.next();
 
-  if (isBuyerPublicPage) {
-    if (token?.accountType === "BUYER" && token.buyerEmailVerified) {
-      return NextResponse.redirect(new URL("/account", req.url));
-    }
-    return NextResponse.next();
-  }
+  // Keep public account pages reachable even with a stale buyer cookie. The
+  // account may have been deleted, and the database-backed page guard will
+  // redirect protected pages to sign-in.
+  if (isBuyerPublicPage) return NextResponse.next();
 
   if (isBuyerPath || isBuyerApi) {
     if (!token || token.accountType !== "BUYER") {

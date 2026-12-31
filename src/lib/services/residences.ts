@@ -44,6 +44,7 @@ export async function updateResidence(
             "COMPLETE",
             "APPROVED",
             "PAYMENT_IN_PROGRESS",
+            "PAYMENT_SENT",
             "COMPLETED",
           ],
         },

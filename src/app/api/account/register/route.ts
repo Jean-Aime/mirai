@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertTrustedOrigin } from "@/lib/csrf";
+import { appBaseUrl } from "@/lib/email";
 import { clientIpFromHeaders } from "@/lib/authz";
 import { jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       );
     }
     const body = await readJson(request);
-    const result = await registerBuyer(body, { ip });
+    const result = await registerBuyer(body, { ip, baseUrl: appBaseUrl(request) });
     return NextResponse.json(result, {
       status: 201,
       headers: { "Cache-Control": "private, no-store" },

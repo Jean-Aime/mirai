@@ -5,6 +5,7 @@ import { jsonError, readJson } from "@/lib/http";
 import { assertPermission } from "@/lib/rbac";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyBuyerCaseUpdate, withNotificationWarning } from "@/lib/buyer-notifications";
+import { caseStatusLabel } from "@/lib/buyer-workflow";
 import { staffTransitionBuyerCase } from "@/lib/services/buyer-portal";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -27,12 +28,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const warning = await notifyBuyerCaseUpdate({
       caseId: id,
       audience: "buyer",
-      message: "The MIRAI team updated the status of your case. Sign in to review the latest status and any next steps.",
+      message: `The MIRAI team updated your application to: ${caseStatusLabel(result.status)}. Sign in to review the latest status and next step.`,
     });
     return NextResponse.json({
       ...result,
       message: withNotificationWarning(
-        `Case status updated to ${result.status.replaceAll("_", " ").toLowerCase()}.`,
+        `Application status updated to ${caseStatusLabel(result.status)}.`,
         warning
       ),
     });

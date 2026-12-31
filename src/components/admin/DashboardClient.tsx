@@ -7,6 +7,7 @@ import { Drawer } from "@/components/admin/Drawer";
 import { ConfirmDialog } from "@/components/admin/Modal";
 import { Notice, PageHeader } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/StatusBadge";
+import { BuyerOpsPanel, type BuyerOpsSummary } from "@/components/admin/BuyerOpsPanel";
 import { apiRequest, errorMessage } from "@/lib/client";
 import { formatDay, formatUsd, formatUsdCompact, isOverdue24h, timeAgo } from "@/lib/format";
 import {
@@ -66,6 +67,7 @@ export function DashboardClient({
   units,
   upcoming,
   recentLeads,
+  buyerOps = null,
 }: {
   actorRole: Role;
   leadsAllowed: boolean;
@@ -74,6 +76,7 @@ export function DashboardClient({
   units: MiniUnit[];
   upcoming: UpcomingViewing[];
   recentLeads: RecentLead[];
+  buyerOps?: BuyerOpsSummary | null;
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -131,13 +134,13 @@ export function DashboardClient({
   return (
     <div>
       <PageHeader
-        eyebrow="Executive Overview"
-        title="Sales & inventory at a glance"
-        description="Live figures from the database. Every change here propagates to the public site and 3D page immediately."
+        eyebrow="Executive overview"
+        title="Operations dashboard"
+        description="Live buyer onboarding, payment verification and property inventory in one place. Every change here updates the buyer portal and public site immediately."
         actions={
           <>
-            <Link href="/admin/enquiries" className="btn btn-ghost btn-sm">
-              Open CRM
+            <Link href="/admin/buyers/settings" className="btn btn-ghost btn-sm">
+              Program settings
             </Link>
             <Link href="/admin/residences" className="btn btn-primary btn-sm">
               Manage residences
@@ -145,6 +148,18 @@ export function DashboardClient({
           </>
         }
       />
+
+      {buyerOps && <BuyerOpsPanel ops={buyerOps} />}
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="eyebrow text-[10px]" style={{ color: "#8E7038" }}>PROPERTY & SALES</p>
+          <h2 className="display mt-1.5 text-[22px] leading-tight text-[#202321]" style={{ color: "#202321" }}>Inventory and enquiries</h2>
+        </div>
+        <Link href="/admin/enquiries" className="text-[11.5px] font-semibold text-[#244A3B] hover:underline" style={{ color: "#244A3B" }}>
+          Open CRM →
+        </Link>
+      </div>
 
       {/* KPI strip */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

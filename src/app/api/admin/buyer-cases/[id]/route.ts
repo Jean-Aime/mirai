@@ -32,7 +32,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updated = await updateBuyerCaseSettings(actor, id, body, {
       ip: clientIpFromHeaders(request.headers),
     });
-    return NextResponse.json({ case: updated, message: "Case settings updated." });
+    return NextResponse.json({ case: updated, message: "Application settings updated." });
   } catch (error) {
     return jsonError(error);
   }

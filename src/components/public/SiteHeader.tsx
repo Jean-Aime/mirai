@@ -7,11 +7,11 @@ import { cx } from "@/lib/format";
 
 const LINKS = [
   { href: "/residences", label: "Residences" },
-  { href: "/buying", label: "Buying" },
+  { href: "/buying", label: "Buying guide" },
   { href: "/amenities", label: "Amenities" },
   { href: "/location", label: "Location" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/3d-design", label: "3D Design" },
+  { href: "/3d-design", label: "3D apartment tour" },
 ];
 
 export function SiteHeader() {

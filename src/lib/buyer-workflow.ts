@@ -1,24 +1,33 @@
-// Client-safe buyer case status metadata, progress steps and allowed transitions.
-// BuyerReservation is the purchase case; legacy statuses stay valid for old rows.
+// Client-safe buyer commitment workflow metadata: the 9 dashboard stages,
+// allowed transitions and labels. The flow follows the Alloy Bridge Group
+// application pack, adapted to MIRAI residences and prices.
 
 export const CASE_STATUSES = [
+  // 9-stage commitment flow
+  "REGISTERED",
+  "PLEDGE_CREATED",
+  "LEGAL_READ",
+  "KYC_COMPLETED",
+  "AWAITING_REVIEW",
+  "CHANGES_REQUESTED",
+  "APPROVED",
+  "PAYMENT_SENT",
+  "COMPLETE",
+  "REJECTED",
+  "CLOSED",
+  // Legacy statuses kept so old records still render.
   "DRAFT",
   "SUBMITTED",
   "DOCUMENTS_REQUESTED",
-  "AWAITING_REVIEW",
   "MORE_INFO_NEEDED",
   "APPROVED_TO_PROCEED",
   "RESERVATION_IN_PROGRESS",
   "PAYMENT_EVIDENCE_SUBMITTED",
   "PAYMENT_CONFIRMED",
-  "COMPLETE",
-  "REJECTED",
-  "CLOSED",
   "REQUESTED",
   "UNDER_REVIEW",
   "AGREEMENT_READY",
   "SIGNED",
-  "APPROVED",
   "PAYMENT_IN_PROGRESS",
   "COMPLETED",
   "CANCELLED",
@@ -26,16 +35,33 @@ export const CASE_STATUSES = [
 
 export type CaseStatus = (typeof CASE_STATUSES)[number];
 
+/** The nine stages shown on the buyer dashboard tracker. */
+export const COMMITMENT_STAGES = [
+  { key: "registered", label: "Registered", detail: "Registration form submitted" },
+  { key: "pledge", label: "Commitment created", detail: "Buyer ID emailed to you" },
+  { key: "legal", label: "Legal documents read", detail: "Read active documents published by MIRAI" },
+  { key: "kyc", label: "KYC step", detail: "Upload your ID or skip if allowed" },
+  { key: "agreement", label: "Agreement signed", detail: "Review and sign your personalized agreement" },
+  { key: "review", label: "Awaiting review", detail: "Staff review your KYC and signed agreement" },
+  { key: "approved", label: "Approved", detail: "Staff approval locks your commitment and reserves the residence" },
+  { key: "payment", label: "Payment sent", detail: "Send the wire and upload payment proof for staff review" },
+  { key: "complete", label: "Complete", detail: "After payment is confirmed, final documents are ready" },
+] as const;
+
+export type CommitmentStageKey = (typeof COMMITMENT_STAGES)[number]["key"];
+
+/** Kept as an alias for older imports. */
+export const BUYER_TRACKER_STEPS = COMMITMENT_STAGES;
+
 export const ACTIVE_CASE_STATUSES: CaseStatus[] = [
-  "DRAFT",
-  "SUBMITTED",
-  "DOCUMENTS_REQUESTED",
+  "REGISTERED",
+  "PLEDGE_CREATED",
+  "LEGAL_READ",
+  "KYC_COMPLETED",
   "AWAITING_REVIEW",
-  "MORE_INFO_NEEDED",
-  "APPROVED_TO_PROCEED",
-  "RESERVATION_IN_PROGRESS",
-  "PAYMENT_EVIDENCE_SUBMITTED",
-  "PAYMENT_CONFIRMED",
+  "CHANGES_REQUESTED",
+  "APPROVED",
+  "PAYMENT_SENT",
 ];
 
 export const TERMINAL_CASE_STATUSES: CaseStatus[] = [
@@ -47,167 +73,149 @@ export const TERMINAL_CASE_STATUSES: CaseStatus[] = [
 ];
 
 export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
+  REGISTERED: "Registered - email not verified",
+  PLEDGE_CREATED: "Commitment created",
+  LEGAL_READ: "Legal documents read",
+  KYC_COMPLETED: "KYC step complete",
+  AWAITING_REVIEW: "Awaiting review",
+  CHANGES_REQUESTED: "Changes requested",
+  APPROVED: "Approved - commitment locked",
+  PAYMENT_SENT: "Payment sent - awaiting confirmation",
+  COMPLETE: "Complete - paid",
+  REJECTED: "Rejected",
+  CLOSED: "Closed",
+  // Legacy labels
   DRAFT: "Profile incomplete",
   SUBMITTED: "Submitted",
   DOCUMENTS_REQUESTED: "Documents requested",
-  AWAITING_REVIEW: "Awaiting review",
   MORE_INFO_NEEDED: "More information needed",
   APPROVED_TO_PROCEED: "Approved to proceed",
   RESERVATION_IN_PROGRESS: "Reservation in progress",
   PAYMENT_EVIDENCE_SUBMITTED: "Payment reported - awaiting staff confirmation",
   PAYMENT_CONFIRMED: "Payment confirmed by staff",
-  COMPLETE: "Complete",
-  REJECTED: "Rejected",
-  CLOSED: "Closed",
   REQUESTED: "Request received",
   UNDER_REVIEW: "Under review",
   AGREEMENT_READY: "Agreement ready",
   SIGNED: "Agreement marked signed",
-  APPROVED: "Approved",
   PAYMENT_IN_PROGRESS: "Payment in progress",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
 };
 
 export const CASE_STATUS_DESCRIPTIONS: Record<CaseStatus, string> = {
-  DRAFT: "Complete your profile and save your residence interest, then submit your case.",
-  SUBMITTED: "Your case is submitted. The MIRAI team will review it and may ask for more information.",
-  DOCUMENTS_REQUESTED: "The team asked for documents. Upload each requested file to continue.",
-  AWAITING_REVIEW: "Your submission is waiting for staff review. No action is needed unless the team asks.",
-  MORE_INFO_NEEDED: "Staff need more information. Read their message and reply in your portal.",
-  APPROVED_TO_PROCEED: "Staff approved your case to proceed. This is not a signed contract, confirmed reservation, payment or ownership.",
-  RESERVATION_IN_PROGRESS: "Staff are handling the reservation for your selected residence.",
-  PAYMENT_EVIDENCE_SUBMITTED: "You reported a payment. It is not confirmed until staff verify the receipt.",
-  PAYMENT_CONFIRMED: "Staff confirmed receipt of the reported payment. Your case still needs final checks.",
-  COMPLETE: "Staff finished the checks and marked this case complete.",
-  REJECTED: "Staff rejected this case. Read the recorded reason or contact the team.",
-  CLOSED: "This case is closed. Contact the team if you need help.",
+  REGISTERED:
+    "Your registration is saved. Verify your email address to activate your commitment.",
+  PLEDGE_CREATED:
+    "Your commitment exists and your Buyer ID was sent by email. Read the legal documents before signing your reservation agreement.",
+  LEGAL_READ:
+    "You confirmed that you read the legal documents. Upload a KYC identity document, or skip KYC to sign your reservation agreement.",
+  KYC_COMPLETED:
+    "The KYC step is complete. Review and sign your reservation agreement on screen.",
+  AWAITING_REVIEW:
+    "Your agreement is with MIRAI staff for review. No action is needed unless the team asks for changes.",
+  CHANGES_REQUESTED:
+    "MIRAI staff asked for changes. Read their message, update your KYC document or sign your agreement again, then resubmit for review.",
+  APPROVED:
+    "Your commitment has been approved and locked, and the residence is reserved. Generate your commitment letter for your bank, send the wire, and upload your payment proof.",
+  PAYMENT_SENT:
+    "Your payment proof was received. Staff will re-check the receipt and complete your commitment.",
+  COMPLETE:
+    "Your commitment is complete and paid. Download your final password-protected documents.",
+  REJECTED: "MIRAI staff rejected this application. Read the recorded reason or contact the team.",
+  CLOSED: "This application is closed. Contact the MIRAI team if you need help.",
+  // Legacy descriptions
+  DRAFT: "Complete your profile and residence interest, then submit your case.",
+  SUBMITTED: "Your case is submitted. The MIRAI team will review it.",
+  DOCUMENTS_REQUESTED: "The team asked for documents.",
+  MORE_INFO_NEEDED: "Staff need more information.",
+  APPROVED_TO_PROCEED: "Staff approved this legacy case to proceed.",
+  RESERVATION_IN_PROGRESS: "Staff are handling the reservation.",
+  PAYMENT_EVIDENCE_SUBMITTED: "You reported a payment. Staff must verify it.",
+  PAYMENT_CONFIRMED: "Staff confirmed a reported payment.",
   REQUESTED: "Your request was received.",
-  UNDER_REVIEW: "The team is reviewing your legacy request.",
-  AGREEMENT_READY: "A prepared agreement is available in your documents.",
+  UNDER_REVIEW: "The team is reviewing this legacy request.",
+  AGREEMENT_READY: "A prepared agreement is available.",
   SIGNED: "The team marked the agreement as signed outside the portal.",
-  APPROVED: "The team approved the legacy request.",
   PAYMENT_IN_PROGRESS: "Payments are being recorded by the team.",
   COMPLETED: "The legacy request is completed.",
   CANCELLED: "This request was cancelled.",
 };
 
-// Staff-controlled transitions. Buyers cannot use these.
+// Staff-controlled transitions for the 9-stage process.
+// Legacy statuses have no further staff transitions in the new portal.
 export const STAFF_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
-  DRAFT: ["SUBMITTED", "REJECTED", "CLOSED"],
-  SUBMITTED: [
-    "DOCUMENTS_REQUESTED",
-    "AWAITING_REVIEW",
-    "MORE_INFO_NEEDED",
-    "APPROVED_TO_PROCEED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  DOCUMENTS_REQUESTED: [
-    "AWAITING_REVIEW",
-    "MORE_INFO_NEEDED",
-    "APPROVED_TO_PROCEED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  AWAITING_REVIEW: [
-    "DOCUMENTS_REQUESTED",
-    "MORE_INFO_NEEDED",
-    "APPROVED_TO_PROCEED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  MORE_INFO_NEEDED: [
-    "DOCUMENTS_REQUESTED",
-    "AWAITING_REVIEW",
-    "APPROVED_TO_PROCEED",
-    "PAYMENT_CONFIRMED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  APPROVED_TO_PROCEED: [
-    "RESERVATION_IN_PROGRESS",
-    "DOCUMENTS_REQUESTED",
-    "MORE_INFO_NEEDED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  RESERVATION_IN_PROGRESS: [
-    "PAYMENT_CONFIRMED",
-    "COMPLETE",
-    "MORE_INFO_NEEDED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  PAYMENT_EVIDENCE_SUBMITTED: [
-    "PAYMENT_CONFIRMED",
-    "DOCUMENTS_REQUESTED",
-    "MORE_INFO_NEEDED",
-    "REJECTED",
-    "CLOSED",
-  ],
-  PAYMENT_CONFIRMED: ["COMPLETE", "CLOSED"],
+  REGISTERED: [],
+  PLEDGE_CREATED: ["CLOSED"],
+  LEGAL_READ: ["CLOSED"],
+  KYC_COMPLETED: ["CLOSED"],
+  AWAITING_REVIEW: ["APPROVED", "CHANGES_REQUESTED", "REJECTED", "CLOSED"],
+  CHANGES_REQUESTED: ["REJECTED", "CLOSED"],
+  APPROVED: ["CHANGES_REQUESTED", "REJECTED", "CLOSED"],
+  PAYMENT_SENT: ["COMPLETE", "APPROVED", "REJECTED", "CLOSED"],
   COMPLETE: [],
   REJECTED: ["CLOSED"],
   CLOSED: [],
-  // Legacy flow transitions.
-  REQUESTED: ["UNDER_REVIEW", "CANCELLED"],
-  UNDER_REVIEW: ["AGREEMENT_READY", "CANCELLED"],
-  AGREEMENT_READY: ["SIGNED", "CANCELLED"],
-  SIGNED: ["APPROVED"],
-  APPROVED: ["PAYMENT_IN_PROGRESS"],
-  PAYMENT_IN_PROGRESS: ["COMPLETED"],
+  DRAFT: [],
+  SUBMITTED: [],
+  DOCUMENTS_REQUESTED: [],
+  MORE_INFO_NEEDED: [],
+  APPROVED_TO_PROCEED: [],
+  RESERVATION_IN_PROGRESS: [],
+  PAYMENT_EVIDENCE_SUBMITTED: [],
+  PAYMENT_CONFIRMED: [],
+  REQUESTED: [],
+  UNDER_REVIEW: [],
+  AGREEMENT_READY: [],
+  SIGNED: [],
+  PAYMENT_IN_PROGRESS: [],
   COMPLETED: [],
   CANCELLED: [],
 };
 
-// Edges a buyer may cause. The service still checks case ownership.
+// Edges a buyer may cause. The service still checks ownership and the stage data.
 export const BUYER_TRANSITIONS: Partial<Record<CaseStatus, CaseStatus[]>> = {
-  DRAFT: ["SUBMITTED"],
-  MORE_INFO_NEEDED: ["SUBMITTED"],
-  DOCUMENTS_REQUESTED: ["AWAITING_REVIEW"],
-  APPROVED_TO_PROCEED: ["PAYMENT_EVIDENCE_SUBMITTED"],
-  RESERVATION_IN_PROGRESS: ["PAYMENT_EVIDENCE_SUBMITTED"],
+  PLEDGE_CREATED: ["LEGAL_READ"],
+  LEGAL_READ: ["KYC_COMPLETED"],
+  KYC_COMPLETED: ["AWAITING_REVIEW"],
+  CHANGES_REQUESTED: ["AWAITING_REVIEW"],
+  APPROVED: ["PAYMENT_SENT"],
 };
 
 export const STAFF_REASON_REQUIRED_STATUSES: CaseStatus[] = [
-  "DOCUMENTS_REQUESTED",
-  "MORE_INFO_NEEDED",
-  "APPROVED_TO_PROCEED",
+  "CHANGES_REQUESTED",
   "REJECTED",
   "CLOSED",
 ];
 
-export const BUYER_TRACKER_STEPS = [
-  { key: "account", label: "Account verified" },
-  { key: "profile", label: "Profile and case" },
-  { key: "review", label: "Documents and review" },
-  { key: "approved", label: "Approved to proceed" },
-  { key: "reservation", label: "Reservation in progress" },
-  { key: "payment", label: "Payment confirmed" },
-  { key: "complete", label: "Complete" },
-] as const;
-
+// Index of the stage the buyer is working on or waiting for.
+// done = index < stepIndex, active = index === stepIndex, 9 = all stages done.
 const STEP_BY_STATUS: Record<CaseStatus, number> = {
-  DRAFT: 1,
-  SUBMITTED: 2,
-  DOCUMENTS_REQUESTED: 2,
-  AWAITING_REVIEW: 2,
-  MORE_INFO_NEEDED: 2,
-  APPROVED_TO_PROCEED: 3,
-  RESERVATION_IN_PROGRESS: 4,
-  PAYMENT_EVIDENCE_SUBMITTED: 4,
-  PAYMENT_CONFIRMED: 5,
-  COMPLETE: 6,
-  REQUESTED: 2,
-  UNDER_REVIEW: 2,
-  AGREEMENT_READY: 2,
-  SIGNED: 3,
-  APPROVED: 3,
-  PAYMENT_IN_PROGRESS: 4,
-  COMPLETED: 6,
+  REGISTERED: 1,
+  PLEDGE_CREATED: 2,
+  LEGAL_READ: 3,
+  KYC_COMPLETED: 4,
+  AWAITING_REVIEW: 5,
+  CHANGES_REQUESTED: 5,
+  APPROVED: 7,
+  PAYMENT_SENT: 8,
+  COMPLETE: 9,
   REJECTED: -1,
   CLOSED: -1,
+  // Legacy mappings
+  DRAFT: 1,
+  SUBMITTED: 5,
+  DOCUMENTS_REQUESTED: 3,
+  MORE_INFO_NEEDED: 5,
+  APPROVED_TO_PROCEED: 6,
+  RESERVATION_IN_PROGRESS: 6,
+  PAYMENT_EVIDENCE_SUBMITTED: 7,
+  PAYMENT_CONFIRMED: 7,
+  REQUESTED: 5,
+  UNDER_REVIEW: 5,
+  AGREEMENT_READY: 4,
+  SIGNED: 4,
+  PAYMENT_IN_PROGRESS: 7,
+  COMPLETED: 9,
   CANCELLED: -1,
 };
 
@@ -223,15 +231,19 @@ export function caseStatusDescription(status: string): string {
 }
 
 export function buyerTrackerStepIndex(status: string): number {
-  return STEP_BY_STATUS[status as CaseStatus] ?? 1;
+  return STEP_BY_STATUS[status as CaseStatus] ?? 0;
 }
 
 export function isTerminalCaseStatus(status: string): boolean {
   return TERMINAL_CASE_STATUSES.includes(status as CaseStatus);
 }
 
+export function isLegacyCaseStatus(status: string): boolean {
+  return !ACTIVE_CASE_STATUSES.includes(status as CaseStatus) && !["COMPLETE", "REJECTED", "CLOSED"].includes(status);
+}
+
 export function isBuyerEditableCaseStatus(status: string): boolean {
-  return !isTerminalCaseStatus(status);
+  return ACTIVE_CASE_STATUSES.includes(status as CaseStatus);
 }
 
 export function isCaseStatus(value: string): value is CaseStatus {
@@ -255,16 +267,52 @@ export const DOCUMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
 };
 
 export const BUYER_DOCUMENT_STATUS_LABELS: Record<string, string> = {
-  PENDING_REVIEW: "Awaiting review",
+  PENDING_REVIEW: "Submitted — awaiting review",
   APPROVED: "Approved",
-  NEEDS_ACTION: "Needs action",
+  NEEDS_ACTION: "Changes requested",
+  REJECTED: "Rejected",
   AVAILABLE: "Available",
 };
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  PENDING: "Reported - awaiting staff confirmation",
+  PENDING: "Submitted — awaiting staff review",
+  SUBMITTED: "Submitted — awaiting staff review",
+  UNDER_REVIEW: "Under review by MIRAI staff",
+  CHANGES_REQUESTED: "Changes requested — upload a new proof",
   CONFIRMED: "Confirmed by staff",
-  REJECTED: "Rejected by staff",
+  REJECTED: "Rejected",
+};
+
+export const KYC_STATUS_LABELS: Record<string, string> = {
+  NOT_SUBMITTED: "Not submitted",
+  SUBMITTED: "Submitted — awaiting review",
+  UNDER_REVIEW: "Under review",
+  APPROVED: "Approved",
+  CHANGES_REQUESTED: "Changes requested",
+  REJECTED: "Rejected",
+  NOT_REQUIRED: "Not required — KYC skipped",
+};
+
+export const AGREEMENT_STATUS_LABELS: Record<string, string> = {
+  NOT_GENERATED: "Not generated",
+  GENERATED: "Preview generated — awaiting signature",
+  PENDING_BUYER_SIGNATURE: "Pending buyer signature",
+  SIGNED: "Signed by buyer",
+  SUPERSEDED: "Superseded — sign the updated agreement",
+  CANCELLED: "Cancelled",
+};
+
+export const LEGAL_DOCUMENT_CATEGORY_LABELS: Record<string, string> = {
+  LEGAL: "Legal",
+  POLICY: "Policy",
+  TERMS: "Terms",
+  PRIVACY: "Privacy",
+  OTHER: "Other",
+};
+
+export const LEGAL_REACK_POLICY_LABELS: Record<string, string> = {
+  ON_UPDATE: "Require buyers to re-confirm new legal document versions",
+  NONE: "Keep the original acknowledgement when documents are updated",
 };
 
 export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
@@ -273,4 +321,29 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   AGREEMENT: "Agreement (shared by staff)",
   PAYMENT_RECEIPT: "Payment receipt or transfer evidence",
   OTHER: "Other supporting document",
+  KYC: "KYC identity document",
+  SIGNED_AGREEMENT: "Signed reservation agreement",
+  APPROVED_AGREEMENT: "Approved agreement",
+  PAYMENT_PROOF: "Payment proof / wire receipt",
+  COMMITMENT_LETTER: "Commitment confirmation letter",
 };
+
+export const KYC_DOCUMENT_TYPES = [
+  "Passport",
+  "National ID",
+  "Driving licence",
+  "Other",
+] as const;
+
+export type KycDocumentType = (typeof KYC_DOCUMENT_TYPES)[number];
+
+export const REFERRAL_SOURCES = [
+  { value: "YOUTUBE", label: "YouTube" },
+  { value: "FRIEND_FAMILY", label: "Friend or family member" },
+  { value: "TELEGRAM", label: "Telegram group" },
+  { value: "WHATSAPP", label: "WhatsApp community" },
+  { value: "LINKEDIN", label: "LinkedIn" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+export type ReferralSource = (typeof REFERRAL_SOURCES)[number]["value"];

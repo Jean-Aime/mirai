@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertTrustedOrigin } from "@/lib/csrf";
+import { appBaseUrl } from "@/lib/email";
 import { clientIpFromHeaders } from "@/lib/authz";
 import { jsonError, readJson } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
@@ -28,7 +29,10 @@ export async function POST(request: Request) {
         { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } }
       );
     }
-    const result = await resendBuyerVerification({ email }, { ip });
+    const result = await resendBuyerVerification(
+      { email },
+      { ip, baseUrl: appBaseUrl(request) }
+    );
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return jsonError(error);

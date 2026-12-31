@@ -3,22 +3,27 @@ import { ApiError } from "./errors";
 
 export const MAX_DOCUMENT_SIZE_MB = 10;
 export const ALLOWED_DOCUMENT_FORMATS = ["pdf", "jpg", "jpeg", "png"] as const;
-export type DocumentFormat = (typeof ALLOWED_DOCUMENT_FORMATS)[number];
+export const KYC_DOCUMENT_FORMATS = ["pdf", "jpg", "jpeg", "png", "heic"] as const;
+export type DocumentFormat = (typeof KYC_DOCUMENT_FORMATS)[number];
 
-type DetectedMime = "application/pdf" | "image/jpeg" | "image/png";
+type DetectedMime = "application/pdf" | "image/jpeg" | "image/png" | "image/heic";
 
 const MIME_BY_EXTENSION: Record<string, DetectedMime> = {
   ".pdf": "application/pdf",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".heic": "image/heic",
 };
 
 const FORMATS_BY_MIME: Record<DetectedMime, string[]> = {
   "application/pdf": ["pdf"],
   "image/jpeg": ["jpg", "jpeg"],
   "image/png": ["png"],
+  "image/heic": ["heic"],
 };
+
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
 
 export function detectDocumentMime(bytes: Buffer): DetectedMime | null {
   if (bytes.length >= 5 && bytes.subarray(0, 5).toString("ascii") === "%PDF-") {
@@ -32,6 +37,13 @@ export function detectDocumentMime(bytes: Buffer): DetectedMime | null {
     bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
   ) {
     return "image/png";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(4, 8).toString("ascii") === "ftyp" &&
+    HEIC_BRANDS.has(bytes.subarray(8, 12).toString("ascii").toLowerCase())
+  ) {
+    return "image/heic";
   }
   return null;
 }
@@ -74,19 +86,20 @@ export function validateDocumentUpload(input: {
 
   const detected = detectDocumentMime(input.bytes);
   if (!detected) {
-    throw new ApiError(422, "Only valid PDF, JPEG, or PNG documents are accepted.");
+    throw new ApiError(422, "Only valid PDF, JPEG, PNG or HEIC documents are accepted.");
   }
 
   const safeName = sanitizeDocumentFilename(input.filename);
   const extension = path.extname(safeName).toLowerCase();
   if (!extension || !MIME_BY_EXTENSION[extension]) {
-    throw new ApiError(422, "The file must have a .pdf, .jpg, .jpeg or .png extension.");
+    throw new ApiError(422, "The file must have a .pdf, .jpg, .jpeg, .png or .heic extension.");
   }
   if (MIME_BY_EXTENSION[extension] !== detected) {
     throw new ApiError(422, "The file extension does not match the file contents.");
   }
 
-  const declared = (input.declaredMime ?? "").trim().toLowerCase();
+  const declaredRaw = (input.declaredMime ?? "").trim().toLowerCase();
+  const declared = declaredRaw === "image/heif" ? "image/heic" : declaredRaw;
   if (declared && declared !== "application/octet-stream" && declared !== detected) {
     throw new ApiError(422, "The file type does not match the file contents.");
   }
@@ -95,7 +108,7 @@ export function validateDocumentUpload(input: {
     item.startsWith(".") ? item.slice(1) : item
   );
   if (!allowed.includes(extension.slice(1))) {
-    throw new ApiError(422, `Allowed formats for this request: ${allowed.join(", ")}.`);
+    throw new ApiError(422, `Allowed formats for this upload: ${allowed.join(", ")}.`);
   }
   const format = FORMATS_BY_MIME[detected][0];
   return { mime: detected, format, safeName, sizeBytes: input.bytes.length };

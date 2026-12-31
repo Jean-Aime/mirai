@@ -23,7 +23,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     // Ownership is part of the query: another buyer's document returns 404.
     const document = await prisma.buyerDocument.findFirst({
       where: { id, buyerId: buyer.id },
-      select: { id: true, privateKey: true, originalName: true },
+      select: { id: true, privateKey: true, originalName: true, mimeType: true },
     });
     if (!document?.privateKey) throw new ApiError(404, "Document not found.");
 
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
     return new NextResponse(new Uint8Array(content), {
       headers: {
-        "Content-Type": "application/octet-stream",
+        "Content-Type": document.mimeType === "application/pdf" ? "application/pdf" : "application/octet-stream",
         "Content-Disposition": `attachment; filename="${safeName || "buyer-document"}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

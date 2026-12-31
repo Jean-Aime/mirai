@@ -65,25 +65,32 @@ enum GalleryCategory {
 }
 
 enum BuyerReservationStatus {
-  // Buyer portal case lifecycle
+  // 9-stage commitment process (registration -> pledge -> legal -> KYC -> agreement -> review -> approved -> payment -> complete)
+  REGISTERED
+  PLEDGE_CREATED
+  LEGAL_READ
+  KYC_COMPLETED
+  AWAITING_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PAYMENT_SENT
+  COMPLETE
+  REJECTED
+  CLOSED
+  // Legacy buyer portal case lifecycle kept for old rows
   DRAFT
   SUBMITTED
   DOCUMENTS_REQUESTED
-  AWAITING_REVIEW
   MORE_INFO_NEEDED
   APPROVED_TO_PROCEED
   RESERVATION_IN_PROGRESS
   PAYMENT_EVIDENCE_SUBMITTED
   PAYMENT_CONFIRMED
-  COMPLETE
-  REJECTED
-  CLOSED
   // Legacy statuses kept for existing records
   REQUESTED
   UNDER_REVIEW
   AGREEMENT_READY
   SIGNED
-  APPROVED
   PAYMENT_IN_PROGRESS
   COMPLETED
   CANCELLED
@@ -92,6 +99,7 @@ enum BuyerReservationStatus {
 enum BuyerEmailTokenType {
   VERIFY_EMAIL
   PASSWORD_RESET
+  COMMITMENT_CODE
 }
 
 enum BuyerDocumentRequestStatus {
@@ -113,17 +121,26 @@ enum BuyerDocumentType {
   AGREEMENT
   PAYMENT_RECEIPT
   OTHER
+  KYC
+  SIGNED_AGREEMENT
+  APPROVED_AGREEMENT
+  PAYMENT_PROOF
+  COMMITMENT_LETTER
 }
 
 enum BuyerDocumentStatus {
   PENDING_REVIEW
   APPROVED
   NEEDS_ACTION
+  REJECTED
   AVAILABLE
 }
 
 enum BuyerPaymentStatus {
   PENDING
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUESTED
   CONFIRMED
   REJECTED
 }
@@ -160,6 +177,10 @@ model BuyerAccount {
   id                       String    @id @default(cuid())
   email                    String    @unique
   name                     String
+  firstName                String?
+  lastName                 String?
+  buyerCode                String?   @unique
+  source                   String?
   phone                    String?
   country                  String?
   passwordHash             String
@@ -183,6 +204,7 @@ model BuyerAccount {
   emailTokens      BuyerEmailToken[]
   caseNotes        BuyerCaseNote[]
   statusChanges    BuyerCaseStatusHistory[]
+  legalAcknowledgements BuyerLegalAcknowledgement[]
 }
 
 model Residence {
@@ -358,11 +380,29 @@ model BuyerReservation {
   requestedAt            DateTime               @default(now())
   submittedAt            DateTime?
   agreementSignedAt      DateTime?
+  agreementStatus        String                 @default("NOT_GENERATED")
+  agreementTemplateVersion Int?
+  agreementTemplateId    String?
   cancelledAt            DateTime?
   assignedToId           String?
   decisionReason         String?
   nextStep               String?
   paymentEvidenceEnabled Boolean                @default(false)
+  legalAcceptedAt        DateTime?
+  kycSkippedAt           DateTime?
+  kycCompletedAt         DateTime?
+  agreementSignerName    String?
+  agreementSnapshot      String?                @db.Text
+  agreementSignatureKey  String?
+  agreementVersion       Int                    @default(0)
+  agreementSignedIp      String?
+  commitmentLetter       Json?
+  commitmentSignatureKey String?
+  commitmentLetterReference String?            @unique
+  commitmentLetterGeneratedAt DateTime?
+  commitmentLetterVersion Int                   @default(0)
+  paymentProofUploadedAt DateTime?
+  completedAt            DateTime?
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
 
@@ -375,6 +415,7 @@ model BuyerReservation {
   notes            BuyerCaseNote[]
   statusHistory    BuyerCaseStatusHistory[]
   documentRequests BuyerDocumentRequest[]
+  legalAcknowledgements BuyerLegalAcknowledgement[]
 
   @@index([buyerId, createdAt])
   @@index([residenceId, status])
@@ -447,6 +488,8 @@ model BuyerDocument {
   reviewedAt    DateTime?
   requestId     String?
   reviewNote    String?
+  isFinal       Boolean             @default(false)
+  sha256        String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
@@ -571,6 +614,89 @@ model BuyerCaseNote {
   authorBuyer BuyerAccount?    @relation(fields: [authorBuyerId], references: [id], onDelete: SetNull)
 
   @@index([reservationId, createdAt])
+}
+
+model BuyerPortalSettings {
+  id                       String   @id @default("default")
+  companyName              String   @default("")
+  companyRegistration      String   @default("")
+  companyAddress           String   @default("")
+  companyContact           String   @default("")
+  companySignatoryName     String   @default("")
+  companySignatoryTitle    String   @default("")
+  companySealText          String   @default("")
+  instrumentDescription    String   @default("")
+  purposeOfFunds           String   @default("")
+  bankBeneficiaryName      String   @default("")
+  bankName                 String   @default("")
+  bankAccountNumber        String   @default("")
+  bankSwiftCode            String   @default("")
+  bankRoutingNumber        String   @default("")
+  bankReferenceMemo        String   @default("")
+  agreementTemplate        String   @default("") @db.Text
+  kycRequiredBeforeApproval Boolean @default(false)
+  legalReviewComplete      Boolean  @default(false)
+  legalReackPolicy         String   @default("ON_UPDATE")
+  updatedById              String?
+  updatedAt                DateTime @updatedAt
+}
+
+model BuyerLegalDocument {
+  id           String    @id @default(cuid())
+  documentKey  String?
+  category     String    @default("LEGAL")
+  version      Int       @default(1)
+  title        String
+  description  String?
+  originalName String
+  privateKey   String    @unique
+  mimeType     String    @default("application/pdf")
+  sizeBytes    Int
+  sortOrder    Int       @default(0)
+  isActive     Boolean   @default(true)
+  effectiveAt  DateTime?
+  publishedAt  DateTime?
+  supersededAt DateTime?
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  acknowledgements BuyerLegalAcknowledgement[]
+
+  @@index([isActive, sortOrder])
+  @@index([documentKey, version])
+}
+
+model BuyerLegalAcknowledgement {
+  id               String   @id @default(cuid())
+  buyerId          String
+  reservationId    String
+  legalDocumentId  String
+  documentVersion  Int
+  acknowledgedAt   DateTime @default(now())
+  ipAddress        String?
+
+  buyer         BuyerAccount        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  reservation   BuyerReservation    @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  legalDocument BuyerLegalDocument  @relation(fields: [legalDocumentId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, legalDocumentId, documentVersion])
+  @@index([buyerId, acknowledgedAt])
+  @@index([legalDocumentId, documentVersion])
+}
+
+model BuyerAgreementTemplate {
+  id          String    @id @default(cuid())
+  version     Int       @unique
+  title       String    @default("Reservation Agreement")
+  body        String    @db.Text
+  status      String    @default("DRAFT")
+  notes       String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([status, version])
 }
 
 model BuyerCaseStatusHistory {

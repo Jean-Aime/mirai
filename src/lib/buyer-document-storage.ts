@@ -72,5 +72,10 @@ export async function deleteBuyerDocument(privateKey: string): Promise<void> {
   if (process.env.NODE_ENV !== "development") {
     throw new ApiError(503, "Private document storage is not configured.");
   }
-  await unlink(localDocumentPath(privateKey));
+  try {
+    await unlink(localDocumentPath(privateKey));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
+    throw error;
+  }
 }

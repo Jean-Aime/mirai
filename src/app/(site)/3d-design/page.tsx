@@ -14,7 +14,7 @@ import { LIGHTING_PRESETS, type Hotspot, type LightingPreset } from "@/lib/types
 import type { TourUnit } from "@/lib/tour";
 import { isFrontendOnly } from "@/lib/demo-mode";
 
-export const metadata: Metadata = { title: "3D Design & Visual Tour" };
+export const metadata: Metadata = { title: "3D Apartment Tour" };
 export const dynamic = "force-dynamic";
 
 function filmEmbed(url: string): string | null {

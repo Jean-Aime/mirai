@@ -4,26 +4,26 @@ import { prisma } from "../prisma";
 import { ApiError } from "../errors";
 import { assertBuyerPortalReady } from "../buyer-config";
 import { sendBuyerEmail } from "../email";
+import { notifyBuyerCaseUpdate } from "../buyer-notifications";
 import {
-  createBuyerEmailOtp,
   createBuyerActionToken,
-  hashBuyerEmailOtp,
+  createBuyerCode,
   hashBuyerActionToken,
 } from "../buyer-security";
+import { REFERRAL_SOURCES, TERMINAL_CASE_STATUSES } from "../buyer-workflow";
 import {
   buyerEmailSchema,
-  buyerEmailOtpSchema,
   buyerPasswordResetSchema,
   buyerRegisterSchema,
   buyerTokenSchema,
 } from "../buyer-validators";
 
-const VERIFY_OTP_TTL_MS = 10 * 60 * 1000;
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
 
 type Db = Prisma.TransactionClient;
 
-async function issueEmailToken(
+async function issueActionToken(
   tx: Db,
   buyerId: string,
   type: "VERIFY_EMAIL" | "PASSWORD_RESET",
@@ -46,36 +46,36 @@ async function issueEmailToken(
   return token;
 }
 
-async function issueEmailOtp(tx: Db, buyerId: string): Promise<string> {
-  const now = new Date();
-  await tx.buyerEmailToken.deleteMany({ where: { buyerId, type: "VERIFY_EMAIL" } });
-  const code = createBuyerEmailOtp();
-  await tx.buyerEmailToken.create({
-    data: {
-      buyerId,
-      type: "VERIFY_EMAIL",
-      tokenHash: hashBuyerEmailOtp(buyerId, code),
-      expiresAt: new Date(now.getTime() + VERIFY_OTP_TTL_MS),
-    },
-  });
-  return code;
+async function generateUniqueBuyerCode(tx: Db): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = createBuyerCode();
+    const clash = await tx.buyerAccount.findUnique({ where: { buyerCode: code }, select: { id: true } });
+    if (!clash) return code;
+  }
+  throw new ApiError(500, "A Buyer ID could not be generated. Please try again.");
 }
 
-async function sendEmailVerificationCode(
-  email: string,
-  code: string,
-  subject: string
-): Promise<{ transport: "resend" | "local-outbox" }> {
-  return sendBuyerEmail({
-    to: email,
-    subject,
-    text: `Your MIRAI email verification code is:\n\n${code}\n\nEnter this code on the registration page within 10 minutes. Do not share it with anyone. If you did not request this, ignore this email.`,
-  });
+function sourceLabel(source: string, other?: string): string {
+  const match = REFERRAL_SOURCES.find((item) => item.value === source);
+  const base = match?.label ?? "Other";
+  const extra = (other ?? "").trim();
+  return source === "OTHER" && extra ? `Other — ${extra}` : base;
+}
+
+function portalLink(baseUrl: string, path: string): string {
+  const origin = (baseUrl ?? "").trim().replace(/\/$/, "");
+  if (!origin) {
+    if (process.env.NODE_ENV === "production") {
+      throw new ApiError(503, "APP_BASE_URL must be configured before generating account links.");
+    }
+    return `http://localhost:3000${path}`;
+  }
+  return `${origin}${path}`;
 }
 
 export interface RegisterResult {
   message: string;
-  devVerifyCode?: string;
+  devVerifyUrl?: string;
 }
 
 export interface PasswordResetRequestResult {
@@ -83,18 +83,31 @@ export interface PasswordResetRequestResult {
   devResetUrl?: string;
 }
 
+async function sendVerificationEmail(
+  email: string,
+  verifyUrl: string,
+  subject: string
+): Promise<{ transport: "resend" | "local-outbox" }> {
+  return sendBuyerEmail({
+    to: email,
+    subject,
+    text: `Verify your email address — MIRAI\n\nPress the link below to verify your email address and activate your MIRAI commitment. The link expires in 24 hours.\n\n${verifyUrl}\n\nAfter verification, sign in to your buyer portal where your commitment is ready. You will read the legal documents, upload a KYC identity document (or skip it), sign your Reservation Agreement and wait for staff review.\n\nIf you did not create this account, ignore this email. Do not share this link with anyone.`,
+  });
+}
+
 /**
- * Public buyer registration. Creates an unverified account and a DRAFT case.
- * No identity, purchase approval or reservation state is granted here.
+ * Public buyer registration. Creates an unverified account and a REGISTERED
+ * application for the chosen residence. No identity, commitment, reservation,
+ * payment or ownership state is granted here.
  */
 export async function registerBuyer(
   rawInput: unknown,
-  context: { ip?: string | null }
+  context: { ip?: string | null; baseUrl: string }
 ): Promise<RegisterResult> {
   assertBuyerPortalReady();
   const input = buyerRegisterSchema.parse(rawInput);
   const genericMessage =
-    "If this email can be registered, we sent a verification code. Enter it to verify your email before signing in.";
+    "If this email can be registered, we sent a verification link. Open the link in the email (valid for 24 hours) to activate your commitment, then sign in.";
 
   const existing = await prisma.buyerAccount.findUnique({
     where: { email: input.email },
@@ -103,48 +116,74 @@ export async function registerBuyer(
 
   if (existing) {
     if (!existing.emailVerifiedAt && existing.isActive) {
-      const code = await prisma.$transaction((tx) =>
-        issueEmailOtp(tx, existing.id)
+      const token = await prisma.$transaction((tx) =>
+        issueActionToken(tx, existing.id, "VERIFY_EMAIL", VERIFY_TTL_MS)
       );
-      const transport = await sendEmailVerificationCode(
+      const verifyUrl = portalLink(context.baseUrl, `/account/verify-email?token=${encodeURIComponent(token)}`);
+      const transport = await sendVerificationEmail(
         existing.email,
-        code,
-        "Your MIRAI email verification code"
+        verifyUrl,
+        "Verify your email address — MIRAI"
       );
       return {
         message: genericMessage,
         ...(process.env.NODE_ENV !== "production" && transport.transport === "local-outbox"
-          ? { devVerifyCode: code }
+          ? { devVerifyUrl: verifyUrl }
           : {}),
       };
     }
     return { message: genericMessage };
   }
 
+  const residence = await prisma.residence.findUnique({
+    where: { id: input.residenceId },
+    select: { id: true, status: true, priceUsd: true },
+  });
+  if (!residence) throw new ApiError(422, "The selected residence was not found. Choose another residence.");
+  if (residence.status !== "AVAILABLE" || residence.priceUsd === null || residence.priceUsd <= 0) {
+    throw new ApiError(
+      409,
+      "This residence is not available for a new commitment. Refresh the page and choose another residence."
+    );
+  }
+
   const passwordHash = await bcrypt.hash(input.password, 12);
-  const code = await prisma.$transaction(async (tx) => {
+  const fullName = `${input.firstName} ${input.lastName}`.trim();
+  const source = sourceLabel(input.source, input.sourceOther);
+
+  const { token, caseId } = await prisma.$transaction(async (tx) => {
     const created = await tx.buyerAccount.create({
       data: {
         email: input.email,
-        name: input.name,
-        phone: input.phone?.trim() || null,
-        country: input.country?.trim() || null,
+        name: fullName,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+        country: input.country,
+        source,
         passwordHash,
         emailVerifiedAt: null,
       },
       select: { id: true },
     });
-    const buyerCase = await tx.buyerReservation.create({
-      data: { buyerId: created.id, status: "DRAFT" },
+    const application = await tx.buyerReservation.create({
+      data: {
+        buyerId: created.id,
+        residenceId: residence.id,
+        priceUsd: residence.priceUsd,
+        currency: "USD",
+        status: "REGISTERED",
+        requestedAt: new Date(),
+      },
       select: { id: true },
     });
     await tx.buyerCaseStatusHistory.create({
       data: {
-        reservationId: buyerCase.id,
+        reservationId: application.id,
         fromStatus: null,
-        toStatus: "DRAFT",
+        toStatus: "REGISTERED",
         changedByBuyerId: created.id,
-        reason: "Account created",
+        reason: "Registration form submitted",
       },
     });
     await tx.buyerActivity.create({
@@ -152,91 +191,155 @@ export async function registerBuyer(
         buyerId: created.id,
         action: "ACCOUNT_REGISTERED",
         entityType: "BuyerReservation",
-        entityId: buyerCase.id,
+        entityId: application.id,
         ipAddress: context.ip ?? null,
       },
     });
-    return issueEmailOtp(tx, created.id);
+    const verifyToken = await issueActionToken(tx, created.id, "VERIFY_EMAIL", VERIFY_TTL_MS);
+    return { token: verifyToken, caseId: application.id };
   });
 
-  const transport = await sendEmailVerificationCode(
-    input.email,
-    code,
-    "Your MIRAI email verification code"
-  );
+  const verifyUrl = portalLink(context.baseUrl, `/account/verify-email?token=${encodeURIComponent(token)}`);
+  const transport = await sendVerificationEmail(input.email, verifyUrl, "Verify your email address — MIRAI");
+  await notifyBuyerCaseUpdate({
+    caseId,
+    audience: "staff",
+    subject: "New MIRAI buyer registration",
+    message: `A new buyer registered: ${fullName} (${input.email}), residence ${residence.id}. They must verify their email before the application moves to Commitment created.`,
+  });
 
   return {
     message: genericMessage,
     ...(process.env.NODE_ENV !== "production" && transport.transport === "local-outbox"
-      ? { devVerifyCode: code }
+      ? { devVerifyUrl: verifyUrl }
       : {}),
   };
 }
 
-export async function verifyBuyerEmailOtp(
-  rawInput: unknown,
-  context: { ip?: string | null }
-): Promise<{ message: string }> {
-  assertBuyerPortalReady();
-  const { email, code } = buyerEmailOtpSchema.parse(rawInput);
-  const buyer = await prisma.buyerAccount.findUnique({
-    where: { email },
-    select: { id: true, isActive: true, emailVerifiedAt: true },
+interface FinalizedVerification {
+  buyerId: string;
+  email: string;
+  name: string;
+  buyerCode: string;
+  caseId: string;
+}
+
+/**
+ * Mark the email verified, create the 8-character Buyer ID if missing, and
+ * move the REGISTERED application to PLEDGE_CREATED (the system "pledge
+ * created" stage). Must run inside a transaction.
+ */
+async function finalizeEmailVerification(tx: Db, buyerId: string): Promise<FinalizedVerification> {
+  const buyer = await tx.buyerAccount.findUnique({
+    where: { id: buyerId },
+    select: { id: true, email: true, name: true, emailVerifiedAt: true, buyerCode: true, isActive: true },
   });
   if (!buyer || !buyer.isActive) {
-    throw new ApiError(410, "This verification code is invalid or has expired. Request a new code.");
+    throw new ApiError(410, "This account is not active.");
   }
-  if (buyer.emailVerifiedAt) return { message: "Your email is already verified. You can sign in." };
 
+  let buyerCode = buyer.buyerCode;
+  if (!buyerCode) {
+    buyerCode = await generateUniqueBuyerCode(tx);
+  }
   const now = new Date();
-  await prisma.$transaction(async (tx) => {
-    const record = await tx.buyerEmailToken.findUnique({
-      where: { tokenHash: hashBuyerEmailOtp(buyer.id, code) },
-      select: { id: true, buyerId: true, type: true, expiresAt: true, usedAt: true },
-    });
-    if (
-      !record ||
-      record.buyerId !== buyer.id ||
-      record.type !== "VERIFY_EMAIL" ||
-      record.usedAt ||
-      record.expiresAt <= now
-    ) {
-      throw new ApiError(410, "This verification code is invalid or has expired. Request a new code.");
-    }
+  await tx.buyerAccount.update({
+    where: { id: buyer.id },
+    data: {
+      emailVerifiedAt: buyer.emailVerifiedAt ?? now,
+      buyerCode,
+    },
+  });
 
-    const claimed = await tx.buyerEmailToken.updateMany({
-      where: { id: record.id, buyerId: buyer.id, usedAt: null, expiresAt: { gt: now } },
-      data: { usedAt: now },
+  const activeCase = await tx.buyerReservation.findFirst({
+    where: { buyerId: buyer.id, status: { notIn: TERMINAL_CASE_STATUSES } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, status: true },
+  });
+
+  let caseId: string;
+  if (!activeCase) {
+    const created = await tx.buyerReservation.create({
+      data: { buyerId: buyer.id, status: "PLEDGE_CREATED", currency: "USD" },
+      select: { id: true },
     });
-    if (claimed.count !== 1) {
-      throw new ApiError(410, "This verification code was already used. Request a new code.");
-    }
-    await tx.buyerAccount.update({
-      where: { id: buyer.id },
-      data: { emailVerifiedAt: now },
+    caseId = created.id;
+    await tx.buyerCaseStatusHistory.create({
+      data: {
+        reservationId: caseId,
+        fromStatus: null,
+        toStatus: "PLEDGE_CREATED",
+        changedByBuyerId: buyer.id,
+        reason: "Email verified — commitment created",
+      },
     });
+  } else if (activeCase.status === "REGISTERED") {
+    caseId = activeCase.id;
+    await tx.buyerReservation.update({
+      where: { id: caseId },
+      data: { status: "PLEDGE_CREATED" },
+    });
+    await tx.buyerCaseStatusHistory.create({
+      data: {
+        reservationId: caseId,
+        fromStatus: "REGISTERED",
+        toStatus: "PLEDGE_CREATED",
+        changedByBuyerId: buyer.id,
+        reason: "Email verified — commitment created",
+      },
+    });
+  } else {
+    caseId = activeCase.id;
+  }
+
+  await tx.buyerActivity.create({
+    data: {
+      buyerId: buyer.id,
+      action: "EMAIL_VERIFIED",
+      entityType: "BuyerAccount",
+      entityId: buyer.id,
+    },
+  });
+  if (!activeCase || activeCase.status === "REGISTERED") {
     await tx.buyerActivity.create({
       data: {
         buyerId: buyer.id,
-        action: "EMAIL_VERIFIED",
-        ipAddress: context.ip ?? null,
+        action: "PLEDGE_CREATED",
+        entityType: "BuyerReservation",
+        entityId: caseId,
+        details: { buyerCodeIssued: true },
       },
     });
-  });
+  }
 
-  return { message: "Your email is verified. You can sign in." };
+  return { buyerId: buyer.id, email: buyer.email, name: buyer.name, buyerCode, caseId };
+}
+
+async function sendPledgeCreatedEmail(
+  verification: FinalizedVerification,
+  baseUrl: string
+): Promise<void> {
+  try {
+    await sendBuyerEmail({
+      to: verification.email,
+      subject: "Your MIRAI commitment is ready — your Buyer ID",
+      text: `Hello ${verification.name},\n\nYour email address is verified and your MIRAI commitment has been created.\n\nYour Buyer ID is: ${verification.buyerCode}\n\nKeep this Buyer ID private. It is shown on your dashboard and is also the password for your final PDF documents. Do not share it with anyone.\n\nSign in to your buyer portal to continue:\n${portalLink(baseUrl, "/account")}\n\nNext steps: read the legal documents, upload a KYC identity document (or skip it), then sign your Reservation Agreement.\n\nFor your security, this email does not confirm identity, a reservation or a payment.`,
+    });
+  } catch (error) {
+    console.error("Pledge-created email could not be sent:", error);
+  }
 }
 
 export async function verifyBuyerEmail(
   rawToken: unknown,
-  context: { ip?: string | null }
+  context: { ip?: string | null; baseUrl: string }
 ): Promise<{ message: string }> {
   assertBuyerPortalReady();
   const { token } = buyerTokenSchema.parse({ token: rawToken });
   const tokenHash = hashBuyerActionToken(token);
   const now = new Date();
 
-  await prisma.$transaction(async (tx) => {
+  const verification = await prisma.$transaction(async (tx) => {
     const record = await tx.buyerEmailToken.findUnique({
       where: { tokenHash },
       include: {
@@ -263,30 +366,24 @@ export async function verifyBuyerEmail(
     if (claimed.count !== 1) {
       throw new ApiError(410, "This verification link was already used.");
     }
-    await tx.buyerAccount.update({
-      where: { id: record.buyerId },
-      data: { emailVerifiedAt: record.buyer.emailVerifiedAt ?? now },
-    });
-    await tx.buyerActivity.create({
-      data: {
-        buyerId: record.buyerId,
-        action: "EMAIL_VERIFIED",
-        ipAddress: context.ip ?? null,
-      },
-    });
+    return finalizeEmailVerification(tx, record.buyerId);
   });
 
-  return { message: "Your email address is verified. You can sign in." };
+  await sendPledgeCreatedEmail(verification, context.baseUrl);
+  return {
+    message:
+      "Your email address is verified and your commitment is ready. Sign in with your email and password to continue.",
+  };
 }
 
 export async function resendBuyerVerification(
   rawEmail: unknown,
-  context: { ip?: string | null }
+  context: { ip?: string | null; baseUrl: string }
 ): Promise<RegisterResult> {
   assertBuyerPortalReady();
   const { email } = buyerEmailSchema.parse(rawEmail);
   const genericMessage =
-    "If an unverified account exists for this email, we sent a new verification code.";
+    "If an unverified account exists for this email, we sent a new verification link valid for 24 hours.";
 
   const buyer = await prisma.buyerAccount.findUnique({
     where: { email },
@@ -294,18 +391,15 @@ export async function resendBuyerVerification(
   });
   if (!buyer || !buyer.isActive || buyer.emailVerifiedAt) return { message: genericMessage };
 
-  const code = await prisma.$transaction((tx) =>
-    issueEmailOtp(tx, buyer.id)
+  const token = await prisma.$transaction((tx) =>
+    issueActionToken(tx, buyer.id, "VERIFY_EMAIL", VERIFY_TTL_MS)
   );
-  const transport = await sendEmailVerificationCode(
-    buyer.email,
-    code,
-    "Your new MIRAI email verification code"
-  );
+  const verifyUrl = portalLink(context.baseUrl, `/account/verify-email?token=${encodeURIComponent(token)}`);
+  const transport = await sendVerificationEmail(buyer.email, verifyUrl, "Your new MIRAI verification link");
   return {
     message: genericMessage,
     ...(process.env.NODE_ENV !== "production" && transport.transport === "local-outbox"
-      ? { devVerifyCode: code }
+      ? { devVerifyUrl: verifyUrl }
       : {}),
   };
 }
@@ -326,9 +420,9 @@ export async function requestBuyerPasswordReset(
   if (!buyer || !buyer.isActive) return { message: genericMessage };
 
   const token = await prisma.$transaction((tx) =>
-    issueEmailToken(tx, buyer.id, "PASSWORD_RESET", RESET_TTL_MS)
+    issueActionToken(tx, buyer.id, "PASSWORD_RESET", RESET_TTL_MS)
   );
-  const resetUrl = `${context.baseUrl}/account/reset-password?token=${encodeURIComponent(token)}`;
+  const resetUrl = portalLink(context.baseUrl, `/account/reset-password?token=${encodeURIComponent(token)}`);
   const transport = await sendBuyerEmail({
     to: buyer.email,
     subject: "Reset your MIRAI buyer account password",

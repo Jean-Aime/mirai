@@ -2,17 +2,22 @@ import { sendBuyerEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 
 type NotificationAudience = "buyer" | "staff";
+type BuyerNotificationDestination = "account" | "legal_documents";
 
 const EMAIL_DELIVERY_WARNING =
   "The case update was saved, but its email notification could not be delivered. Check the email configuration and application logs.";
 
-function notificationUrl(audience: NotificationAudience): string {
+function notificationUrl(
+  audience: NotificationAudience,
+  buyerDestination: BuyerNotificationDestination = "account"
+): string {
+  const buyerPath = buyerDestination === "legal_documents" ? "/account/legal" : "/account";
   const configured = (process.env.APP_BASE_URL ?? "").trim();
   if (!configured) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("APP_BASE_URL is required for case notification links.");
     }
-    return `http://localhost:3000${audience === "buyer" ? "/account" : "/admin/buyers"}`;
+    return `http://localhost:3000${audience === "buyer" ? buyerPath : "/admin/buyers"}`;
   }
 
   const url = new URL(configured);
@@ -27,13 +32,15 @@ function notificationUrl(audience: NotificationAudience): string {
     throw new Error("APP_BASE_URL must be a canonical HTTPS origin.");
   }
 
-  return new URL(audience === "buyer" ? "/account" : "/admin/buyers", url.origin).toString();
+  return new URL(audience === "buyer" ? buyerPath : "/admin/buyers", url.origin).toString();
 }
 
 export async function notifyBuyerCaseUpdate(params: {
   caseId: string;
   audience: NotificationAudience;
   message: string;
+  subject?: string;
+  destination?: BuyerNotificationDestination;
 }): Promise<string | null> {
   try {
     const buyerCase = await prisma.buyerReservation.findUnique({
@@ -60,14 +67,14 @@ export async function notifyBuyerCaseUpdate(params: {
     }
 
     const to = [...new Set(recipients.map((email) => email.trim().toLowerCase()).filter(Boolean))];
-    if (to.length === 0) throw new Error("No active staff recipients are available.");
+    if (to.length === 0) throw new Error("No active notification recipients are available.");
 
-    const url = notificationUrl(params.audience);
+    const url = notificationUrl(params.audience, params.destination);
     const results = await Promise.allSettled(
       to.map((email) =>
         sendBuyerEmail({
           to: email,
-          subject: "MIRAI buyer case update",
+          subject: params.subject ?? "MIRAI buyer case update",
           text: `${params.message}\n\nSign in to view the latest case information:\n${url}\n\nThis email does not confirm a reservation, identity check, or payment.`,
         })
       )

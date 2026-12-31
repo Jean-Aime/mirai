@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/errors";
 import { jsonError, readJson } from "@/lib/http";
 import { clientIpFromHeaders } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
-import { hashBuyerInvitationToken } from "@/lib/buyer-security";
+import { createBuyerCode, hashBuyerInvitationToken } from "@/lib/buyer-security";
 import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
@@ -72,11 +72,30 @@ export async function POST(request: Request) {
         throw new ApiError(410, "This invitation has already been used or has expired.");
       }
 
+      const nameParts = input.name.trim().split(/\s+/);
+      const firstName = nameParts[0] ?? input.name.trim();
+      const lastName = nameParts.slice(1).join(" ") || firstName;
+      let buyerCode: string | null = null;
+      for (let attempt = 0; attempt < 10 && !buyerCode; attempt += 1) {
+        const candidate = createBuyerCode();
+        const clash = await transaction.buyerAccount.findUnique({
+          where: { buyerCode: candidate },
+          select: { id: true },
+        });
+        if (!clash) buyerCode = candidate;
+      }
+      if (!buyerCode) {
+        throw new ApiError(500, "A Buyer ID could not be generated. Please try again.");
+      }
       const account = await transaction.buyerAccount.create({
         data: {
           invitationId: invitation.id,
           email: invitation.email,
           name: input.name,
+          firstName,
+          lastName,
+          buyerCode,
+          source: "OTHER",
           phone: null,
           country: null,
           passwordHash,
@@ -106,9 +125,16 @@ export async function POST(request: Request) {
               residenceId: residence.id,
               sourceEnquiryId: invitation.enquiryId,
               priceUsd: residence.priceUsd,
-              status: "UNDER_REVIEW",
+              status: "PLEDGE_CREATED",
             },
             select: { id: true },
+          });
+          await transaction.buyerCaseStatusHistory.create({
+            data: {
+              reservationId: reservation.id,
+              toStatus: "PLEDGE_CREATED",
+              reason: "Application created from a MIRAI staff invitation",
+            },
           });
           await transaction.buyerActivity.create({
             data: {

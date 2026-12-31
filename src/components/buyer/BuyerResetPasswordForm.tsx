@@ -81,7 +81,7 @@ export function BuyerResetPasswordForm({ token, enabled }: { token: string; enab
       <label className="block">
         <span className="label">New password</span>
         <input className="input" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} />
-        <span className="mt-1 block text-xs text-[#8CA3BA]">12 to 72 characters, with at least one letter and one number.</span>
+        <span className="mt-1 block text-xs text-[#8CA3BA]">At least 12 characters with an uppercase letter, a lowercase letter, a number and a special character.</span>
       </label>
       <label className="block">
         <span className="label">Confirm new password</span>

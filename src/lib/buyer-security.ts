@@ -49,6 +49,31 @@ export function hashBuyerEmailOtp(buyerId: string, code: string): string {
     .digest("base64url");
 }
 
+// 8-character Buyer ID. It is shown on the dashboard and used as the opening
+// password for final PDFs, so ambiguous characters are left out.
+const BUYER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function createBuyerCode(length = 8): string {
+  let code = "";
+  for (let index = 0; index < length; index += 1) {
+    code += BUYER_CODE_ALPHABET[randomInt(BUYER_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+export function hashBuyerCommitmentCode(buyerId: string, code: string): string {
+  return createHmac("sha256", keyFor("commitment-letter-code"))
+    .update(`${buyerId}\u0000${code.trim()}`, "utf8")
+    .digest("base64url");
+}
+
+/** Decode a drawn-signature PNG data URL into bytes. */
+export function decodeSignaturePng(dataUrl: string): Buffer {
+  const prefix = "data:image/png;base64,";
+  if (!dataUrl.startsWith(prefix)) throw new Error("Signature must be a PNG image.");
+  return Buffer.from(dataUrl.slice(prefix.length), "base64");
+}
+
 export function createTwoFactorUri(email: string, secret: string): string {
   return new TOTP({
     issuer: ISSUER,

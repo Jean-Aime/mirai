@@ -17,7 +17,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const { id } = await context.params;
     const document = await prisma.buyerDocument.findUnique({
       where: { id },
-      select: { id: true, buyerId: true, privateKey: true, originalName: true },
+      select: { id: true, buyerId: true, reservationId: true, type: true, privateKey: true, originalName: true },
     });
     if (!document?.privateKey) throw new ApiError(404, "Buyer document not found.");
     const encrypted = await readBuyerDocument(document.privateKey);
@@ -25,6 +25,26 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const filename = (document.originalName ?? "buyer-document")
       .replace(/[^A-Za-z0-9._-]/g, "_")
       .slice(0, 120);
+
+    // Mark a submitted payment proof as under review when staff inspect it.
+    if (document.type === "PAYMENT_PROOF") {
+      const marked = await prisma.buyerPayment.updateMany({
+        where: { evidenceDocumentId: document.id, status: "SUBMITTED" },
+        data: { status: "UNDER_REVIEW" },
+      });
+      if (marked.count > 0) {
+        await prisma.buyerActivity.create({
+          data: {
+            buyerId: document.buyerId,
+            action: "PAYMENT_PROOF_UNDER_REVIEW",
+            entityType: "BuyerDocument",
+            entityId: document.id,
+            details: { reviewedById: actor.id },
+            ipAddress: clientIpFromHeaders(request.headers),
+          },
+        });
+      }
+    }
 
     // Access auditing: record who opened which private file, not its contents.
     await logAudit(prisma, {
@@ -38,7 +58,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
     return new NextResponse(new Uint8Array(content), {
       headers: {
-        "Content-Type": "application/octet-stream",
+        "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename || "buyer-document"}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

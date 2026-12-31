@@ -2,12 +2,34 @@
 
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-display: "Manrope", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "DM Serif Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 }
 
 :root {
   color-scheme: dark;
+  /* MIRAI Design System tokens */
+  --m-charcoal: #202321;
+  --m-charcoal-soft: #2e332f;
+  --m-forest: #244a3b;
+  --m-forest-deep: #1a372c;
+  --m-forest-light: #2e8060;
+  --m-gold: #b99a62;
+  --m-gold-deep: #8e7038;
+  --m-ivory: #f8f7f3;
+  --m-paper: #ffffff;
+  --m-mist: #f1f3ee;
+  --m-line: #e2e6df;
+  --m-muted: #6e746f;
+  --m-success: #2e8060;
+  --m-warning: #c58b35;
+  --m-error: #c65353;
+  --m-radius-sm: 10px;
+  --m-radius-md: 14px;
+  --m-radius-lg: 20px;
+  --m-shadow-card: 0 1px 2px rgba(32, 35, 33, 0.04), 0 12px 32px -24px rgba(32, 35, 33, 0.22);
+  --m-shadow-float: 0 24px 64px -24px rgba(20, 30, 25, 0.35);
 }
 
 html {
@@ -258,5 +280,631 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes softIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   MIRAI — shared light design system for the Admin Panel and Buyer Portal
+   Scoped so the public marketing site keeps its own dark editorial style.
+   ========================================================================== */
+
+.admin-app,
+.buyer-app {
+  color-scheme: light;
+  color: var(--m-charcoal);
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  background: var(--m-ivory);
+}
+
+html:has(.admin-app),
+body:has(.admin-app) {
+  background: #f2f4ef;
+}
+
+html:has(.buyer-app),
+body:has(.buyer-app) {
+  background: #f8f7f3;
+}
+
+.admin-app {
+  background:
+    radial-gradient(1100px 420px at 78% -10%, rgba(185, 154, 98, 0.08), transparent 60%),
+    #f2f4ef;
+}
+
+.buyer-app {
+  background:
+    radial-gradient(1200px 520px at 85% -8%, rgba(185, 154, 98, 0.12), transparent 62%),
+    radial-gradient(900px 520px at -5% 30%, rgba(36, 74, 59, 0.06), transparent 60%),
+    var(--m-ivory);
+}
+
+.admin-app :focus-visible,
+.buyer-app :focus-visible {
+  outline: 2px solid var(--m-forest);
+  outline-offset: 2px;
+}
+
+/* Typography ------------------------------------------------------------- */
+.admin-app .display {
+  font-family: "Manrope", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.buyer-app .display,
+.buyer-app .display-serif {
+  font-family: "DM Serif Display", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.buyer-portal .display {
+  font-family: "DM Serif Display", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.admin-app .eyebrow,
+.buyer-app .eyebrow {
+  color: var(--m-gold-deep);
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+
+.admin-app .label,
+.buyer-app .label {
+  color: #6d746d;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+
+/* Cards ------------------------------------------------------------------ */
+.admin-app .card,
+.buyer-app .card {
+  background: #ffffff;
+  border: 1px solid var(--m-line);
+  box-shadow: var(--m-shadow-card);
+  color: var(--m-charcoal);
+}
+
+.admin-app .card { border-radius: 14px; }
+.buyer-app .card { border-radius: 20px; }
+
+/* Forms ------------------------------------------------------------------ */
+.admin-app .input,
+.buyer-app .input {
+  background: #ffffff;
+  border: 1px solid #d9dfd6;
+  border-radius: 10px;
+  color: var(--m-charcoal);
+  padding: 9px 12px;
+  font-size: 13.5px;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.admin-app .input::placeholder,
+.buyer-app .input::placeholder {
+  color: #98a099;
+}
+
+.admin-app .input:hover:not(:disabled),
+.buyer-app .input:hover:not(:disabled) {
+  border-color: #c2cbc0;
+}
+
+.admin-app .input:focus,
+.buyer-app .input:focus {
+  border-color: var(--m-forest);
+  box-shadow: 0 0 0 3px rgba(36, 74, 59, 0.12);
+  outline: none;
+}
+
+.admin-app select.input option,
+.buyer-app select.input option {
+  background: #ffffff;
+  color: var(--m-charcoal);
+}
+
+/* Buttons ---------------------------------------------------------------- */
+.admin-app .btn,
+.buyer-app .btn {
+  border-radius: 10px;
+  padding: 10px 17px;
+  font-family: "Manrope", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.12s, box-shadow 0.16s;
+}
+
+.admin-app .btn:active:not(:disabled),
+.buyer-app .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.admin-app .btn-gold,
+.buyer-app .btn-gold {
+  background: var(--m-gold);
+  color: #1c211e;
+  border-color: rgba(32, 35, 33, 0.08);
+  box-shadow: 0 1px 2px rgba(32, 35, 33, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.admin-app .btn-gold:hover:not(:disabled),
+.buyer-app .btn-gold:hover:not(:disabled) {
+  background: #a98a52;
+  filter: none;
+}
+
+.admin-app .btn-primary,
+.buyer-app .btn-primary {
+  background: var(--m-forest);
+  color: #ffffff;
+}
+
+.admin-app .btn-primary:hover:not(:disabled),
+.buyer-app .btn-primary:hover:not(:disabled) {
+  background: var(--m-forest-deep);
+  filter: none;
+}
+
+.admin-app .btn-ghost,
+.buyer-app .btn-ghost {
+  background: #ffffff;
+  color: var(--m-charcoal);
+  border-color: #d6ddd3;
+}
+
+.admin-app .btn-ghost:hover:not(:disabled),
+.buyer-app .btn-ghost:hover:not(:disabled) {
+  background: #f2f4ef;
+  border-color: #bfc9bd;
+  color: #1d211e;
+}
+
+.admin-app .btn-danger,
+.buyer-app .btn-danger {
+  background: var(--m-error);
+  color: #ffffff;
+}
+
+.admin-app .btn-danger:hover:not(:disabled),
+.buyer-app .btn-danger:hover:not(:disabled) {
+  background: #ad4444;
+  filter: none;
+}
+
+.admin-app .btn-sm,
+.buyer-app .btn-sm {
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Chips ------------------------------------------------------------------ */
+.admin-app .chip,
+.buyer-app .chip {
+  border-radius: 999px;
+  border-color: #e0e5dd;
+  background: #f5f6f3;
+  color: #4d554f;
+  font-weight: 600;
+}
+
+/* Scrollbars ------------------------------------------------------------- */
+.admin-app *,
+.buyer-app * {
+  scrollbar-color: #cfd6cc transparent;
+}
+.admin-app *::-webkit-scrollbar-thumb,
+.buyer-app *::-webkit-scrollbar-thumb {
+  background: #cfd6cc;
+}
+
+/* Legacy dark utility mapping — turns every existing admin & buyer screen
+   into the light design language without touching business logic. */
+.admin-app [class~="bg-[#0D1D2B]"],
+.buyer-app [class~="bg-[#0D1D2B]"],
+.admin-app [class~="bg-[#0F1E2E]"],
+.buyer-app [class~="bg-[#0F1E2E]"] {
+  background-color: #ffffff !important;
+}
+
+.admin-app [class*="bg-[#122536]"],
+.buyer-app [class*="bg-[#122536]"],
+.admin-app [class*="bg-[#0C1928]"],
+.buyer-app [class*="bg-[#0C1928]"] {
+  background-color: #f1f4ef !important;
+}
+
+.admin-app [class~="bg-[#0A1622]"],
+.buyer-app [class~="bg-[#0A1622]"],
+.admin-app [class~="bg-[#07111A]"],
+.buyer-app [class~="bg-[#07111A]"],
+.admin-app [class~="bg-[#071019]"],
+.buyer-app [class~="bg-[#071019]"],
+.admin-app [class~="bg-[#0B1824]"],
+.buyer-app [class~="bg-[#0B1824]"] {
+  background-color: var(--m-ivory) !important;
+}
+
+.admin-app [class*="bg-[#0A1622]/"],
+.buyer-app [class*="bg-[#0A1622]/"],
+.admin-app [class*="bg-white/["],
+.buyer-app [class*="bg-white/["],
+.admin-app [class~="bg-white/5"],
+.buyer-app [class~="bg-white/5"] {
+  background-color: #f5f6f2 !important;
+}
+
+.admin-app [class*="bg-[#C9A45C]"],
+.buyer-app [class*="bg-[#C9A45C]"] {
+  background-color: rgba(185, 154, 98, 0.13) !important;
+}
+
+.admin-app [class~="bg-[#C9A45C]"],
+.buyer-app [class~="bg-[#C9A45C]"] {
+  background-color: var(--m-gold) !important;
+}
+
+.admin-app [class*="bg-[#136F48]"],
+.buyer-app [class*="bg-[#136F48]"] {
+  background-color: rgba(36, 74, 59, 0.1) !important;
+}
+
+.admin-app [class~="bg-[#136F48]"],
+.buyer-app [class~="bg-[#136F48]"] {
+  background-color: var(--m-forest) !important;
+}
+
+.admin-app [class*="bg-[#FF6B6B]"],
+.buyer-app [class*="bg-[#FF6B6B]"],
+.admin-app [class*="bg-[#C82829]"],
+.buyer-app [class*="bg-[#C82829]"] {
+  background-color: rgba(198, 83, 83, 0.08) !important;
+}
+
+.admin-app [class*="bg-[#9FD0F2]"],
+.buyer-app [class*="bg-[#9FD0F2]"] {
+  background-color: rgba(36, 74, 59, 0.1) !important;
+}
+
+.admin-app [class~="bg-[#9FD0F2]"],
+.buyer-app [class~="bg-[#9FD0F2]"] {
+  background-color: var(--m-forest) !important;
+}
+
+.admin-app [class*="bg-white/["],
+.buyer-app [class*="bg-white/["] {
+  background-color: #f4f5f1 !important;
+}
+
+/* Borders */
+.admin-app [class*="border-white/"],
+.buyer-app [class*="border-white/"] {
+  border-color: #e1e6de !important;
+}
+
+.admin-app [class*="border-[#C9A45C]"],
+.buyer-app [class*="border-[#C9A45C]"] {
+  border-color: rgba(185, 154, 98, 0.42) !important;
+}
+
+.admin-app [class*="border-[#136F48]"],
+.buyer-app [class*="border-[#136F48]"] {
+  border-color: rgba(36, 74, 59, 0.3) !important;
+}
+
+.admin-app [class*="border-[#FF6B6B]"],
+.buyer-app [class*="border-[#FF6B6B]"],
+.admin-app [class*="border-[#C82829]"],
+.buyer-app [class*="border-[#C82829]"] {
+  border-color: rgba(198, 83, 83, 0.35) !important;
+}
+
+.admin-app [class*="border-[#9FD0F2]"],
+.buyer-app [class*="border-[#9FD0F2]"] {
+  border-color: rgba(36, 74, 59, 0.32) !important;
+}
+
+.admin-app [class*="divide-white/"] > :not(:last-child),
+.buyer-app [class*="divide-white/"] > :not(:last-child) {
+  border-color: #e8ebe5 !important;
+}
+
+/* Text colours */
+.admin-app [class~="text-white"],
+.buyer-app [class~="text-white"] {
+  color: var(--m-charcoal) !important;
+}
+
+.admin-app [class*="text-[#8CA3BA]"],
+.buyer-app [class*="text-[#8CA3BA]"],
+.admin-app [class*="text-[#9FB3C8]"],
+.buyer-app [class*="text-[#9FB3C8]"],
+.admin-app [class*="text-[#5C7288]"],
+.buyer-app [class*="text-[#5C7288]"],
+.admin-app [class*="text-[#B9C8D8]"],
+.buyer-app [class*="text-[#B9C8D8]"],
+.admin-app [class*="text-[#B9C9D8]"],
+.buyer-app [class*="text-[#B9C9D8]"] {
+  color: var(--m-muted) !important;
+}
+
+.admin-app [class*="text-[#C6D3E0]"],
+.buyer-app [class*="text-[#C6D3E0]"],
+.admin-app [class*="text-[#C9D6E4]"],
+.buyer-app [class*="text-[#C9D6E4]"],
+.admin-app [class*="text-[#E8EEF5]"],
+.buyer-app [class*="text-[#E8EEF5]"] {
+  color: #343a35 !important;
+}
+
+.admin-app [class*="text-[#E7D3A8]"],
+.buyer-app [class*="text-[#E7D3A8]"] {
+  color: #7f6330 !important;
+}
+
+.admin-app [class*="text-[#C9A45C]"],
+.buyer-app [class*="text-[#C9A45C]"] {
+  color: var(--m-gold-deep) !important;
+}
+
+.admin-app [class*="text-[#136F48]"],
+.buyer-app [class*="text-[#136F48]"],
+.admin-app [class*="text-[#B6E3C9]"],
+.buyer-app [class*="text-[#B6E3C9]"],
+.admin-app [class*="text-[#9BE3C1]"],
+.buyer-app [class*="text-[#9BE3C1]"] {
+  color: #26654a !important;
+}
+
+.admin-app [class*="text-[#FFB4B4]"],
+.buyer-app [class*="text-[#FFB4B4]"],
+.admin-app [class*="text-[#FF6B6B]"],
+.buyer-app [class*="text-[#FF6B6B]"],
+.admin-app [class*="text-[#FF9B9B]"],
+.buyer-app [class*="text-[#FF9B9B]"] {
+  color: #ad4444 !important;
+}
+
+.admin-app [class*="text-[#9FD0F2]"],
+.buyer-app [class*="text-[#9FD0F2]"],
+.admin-app [class*="text-[#CDE7FA]"],
+.buyer-app [class*="text-[#CDE7FA]"],
+.admin-app [class*="text-[#C9E6FA]"],
+.buyer-app [class*="text-[#C9E6FA]"],
+.admin-app [class*="text-[#D6ECFC]"],
+.buyer-app [class*="text-[#D6ECFC]"] {
+  color: var(--m-forest) !important;
+}
+
+/* Dark accent surfaces keep light text */
+.surface-dark {
+  color: #f8f7f3;
+}
+.surface-dark [class~="text-white"],
+.surface-dark .text-white {
+  color: #ffffff !important;
+}
+.surface-dark [class*="text-[#8CA3BA]"],
+.surface-dark [class*="text-[#9FB3C8]"],
+.surface-dark [class*="text-[#C6D3E0]"],
+.surface-dark [class*="text-[#C9D6E4]"] {
+  color: rgba(248, 247, 243, 0.72) !important;
+}
+.surface-dark [class*="text-[#E7D3A8]"],
+.surface-dark [class*="text-[#C9A45C]"] {
+  color: #e3c98f !important;
+}
+.surface-dark [class*="text-[#B6E3C9]"],
+.surface-dark [class*="text-[#9BE3C1]"] {
+  color: #a9dcc4 !important;
+}
+.surface-dark [class*="border-white/"] {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+.surface-dark [class*="bg-white/["] {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+.surface-dark [class*="bg-[#0A1622]/"],
+.surface-dark [class*="bg-[#0D1D2B]"],
+.surface-dark [class*="bg-[#0F1E2E]"] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Reusable MIRAI UI primitives ------------------------------------------ */
+.ui-surface {
+  background: #ffffff;
+  border: 1px solid var(--m-line);
+  border-radius: 18px;
+  box-shadow: var(--m-shadow-card);
+}
+
+.ui-surface-muted {
+  background: #f5f6f2;
+  border: 1px solid #e6e9e3;
+  border-radius: 14px;
+}
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid #e0e5dd;
+  background: #f5f6f3;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #4d554f;
+  white-space: nowrap;
+}
+
+.ui-badge-success {
+  border-color: rgba(36, 74, 59, 0.25);
+  background: rgba(36, 74, 59, 0.08);
+  color: #26654a;
+}
+
+.ui-badge-gold {
+  border-color: rgba(185, 154, 98, 0.4);
+  background: rgba(185, 154, 98, 0.12);
+  color: #7f6330;
+}
+
+.ui-badge-danger {
+  border-color: rgba(198, 83, 83, 0.3);
+  background: rgba(198, 83, 83, 0.08);
+  color: #ad4444;
+}
+
+.ui-skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #eceee9 25%, #f6f7f4 37%, #eceee9 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.ui-empty {
+  border: 1px dashed #d7ded4;
+  border-radius: 16px;
+  background: #fbfbf8;
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--m-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ui-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #dfe4dc, transparent);
+}
+
+/* Buyer Step 8 cards and banner ------------------------------------------ */
+.step-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 26px;
+  color: #f8f7f3;
+  background:
+    radial-gradient(520px 240px at 92% -20%, rgba(185, 154, 98, 0.35), transparent 60%),
+    linear-gradient(135deg, #1c362c 0%, #244a3b 55%, #2a5644 100%);
+  box-shadow: 0 26px 60px -32px rgba(20, 45, 35, 0.65);
+}
+
+.step-panel {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--m-line);
+  background: linear-gradient(180deg, #ffffff 0%, #fcfcf9 100%);
+  padding: 22px;
+  box-shadow: var(--m-shadow-card);
+}
+
+.step-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(185, 154, 98, 0.8), transparent);
+}
+
+.step-panel-gold::before {
+  background: linear-gradient(90deg, transparent, rgba(185, 154, 98, 0.85), transparent);
+}
+
+.step-panel-green::before {
+  background: linear-gradient(90deg, transparent, rgba(36, 74, 59, 0.65), transparent);
+}
+
+/* Opaque modal card sits above legacy light mapping */
+.buyer-modal-card {
+  background: #ffffff;
+  border: 1px solid var(--m-line);
+  border-radius: 20px;
+  box-shadow: 0 32px 90px -30px rgba(20, 30, 25, 0.55);
+}
+
+/* Interactive hover states on light surfaces ----------------------------- */
+.admin-app [class*="hover:text-white"]:hover,
+.buyer-app [class*="hover:text-white"]:hover,
+.admin-app [class*="hover:text-[#E8EEF5]"]:hover,
+.buyer-app [class*="hover:text-[#E8EEF5]"]:hover {
+  color: #202321 !important;
+}
+
+.admin-app [class*="hover:bg-white/"]:hover,
+.buyer-app [class*="hover:bg-white/"]:hover {
+  background-color: #eff2ed !important;
+}
+
+.admin-app [class*="hover:border-white/"]:hover,
+.buyer-app [class*="hover:border-white/"]:hover {
+  border-color: #bcc6ba !important;
+}
+
+.admin-app [class~="text-white/15"],
+.buyer-app [class~="text-white/15"] {
+  color: #c3cac1 !important;
+}
+
+.admin-app [class~="text-white/20"],
+.buyer-app [class~="text-white/20"] {
+  color: #b3bbb2 !important;
+}
+
+.admin-app [class~="text-white/25"],
+.buyer-app [class~="text-white/25"] {
+  color: #a5aea4 !important;
+}
+
+.buyer-app [class~="text-white/80"],
+.buyer-app [class~="text-white/70"] {
+  /* Text over dark accent surfaces is handled by surface-dark below. */
+}
+
+.surface-dark [class*="hover:text-white"]:hover {
+  color: #ffffff !important;
+}
+
+.surface-dark [class*="hover:bg-white/"]:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.surface-dark [class*="hover:border-white/"]:hover {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.surface-dark [class~="text-white/80"],
+.surface-dark [class~="text-white/70"] {
+  color: rgba(248, 247, 243, 0.82) !important;
+}
+
+/* Reduced motion --------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
